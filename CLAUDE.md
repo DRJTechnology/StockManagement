@@ -42,28 +42,70 @@ the page header. Bump it as part of the release, before building the image.
 
 ## Documentation
 
-Prose/design documentation — explanations of how a piece of the system works, and why — lives in
-the physical `Documents/` folder at the repository root. Markdown, PascalCase filenames
-(e.g. `Documents/StockValuationPointInTime.md`).
-
-Adding a document is **two steps**:
-
-1. Write the `.md` file into `Documents/`.
-2. Add it to the `Documents` **solution folder** in `StockManagement.sln`, so it appears in Visual
-   Studio's Solution Explorer:
+Technical documentation lives in `Documents/Technical/` at the repository root. Markdown,
+PascalCase filenames. **Start with [`Documents/Technical/Architecture.md`](Documents/Technical/Architecture.md)**
+— it describes the architecture and code structure and links every other document.
 
 ```
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documents", "Documents", "{962C731E-842A-4A54-AA8B-6D3B861193DE}"
-	ProjectSection(SolutionItems) = preProject
-		Documents\StockValuationPointInTime.md = Documents\StockValuationPointInTime.md
-	EndProjectSection
-EndProject
+Documents/Technical/
+├── Architecture.md          Projects, request flow, DI, conventions, error handling, PDFs, build/deploy
+├── Database/                One document per schema
+│   ├── Overview.md          Database project, conventions, hard-coded ids, release scripts
+│   ├── DboSchema.md         dbo tables + procedures
+│   ├── FinanceSchema.md     finance tables, view, table types + procedures
+│   └── AuthSchema.md        auth (Identity) tables + procedures
+└── Features/                One document per feature area: concepts, lifecycle, screens,
+                             code path (page → data service → controller → service →
+                             repository → procedure), and things to know
 ```
 
-Add one `Documents\X.md = Documents\X.md` line per document inside the existing
-`ProjectSection(SolutionItems)` block — do not create a second solution folder. Solution folders
-take no `ProjectConfigurationPlatforms` entries. Use relative links (`../StockManagement.Database/...`)
-inside documents so they resolve both in the editor and on GitHub.
+### Keeping the documentation current — required on every change
+
+The documentation is part of the change, not a follow-up. **Before finishing any task that changes
+behaviour, schema, structure or conventions, update the affected documents in the same change.**
+
+| If you change… | Update… |
+|---|---|
+| A table, column, view, table type or stored procedure | The schema document in `Database/` (`DboSchema.md`, `FinanceSchema.md` or `AuthSchema.md`) **and** the feature document(s) that describe its behaviour |
+| A hard-coded id, seeded lookup, or add a release script under `StockManagement.Database/Scripts/` | `Database/Overview.md` (hard-coded ids table / release scripts table) |
+| A page, route, controller endpoint, data service, model or business rule | The relevant `Features/*.md` |
+| Project layout, DI registration patterns, cross-cutting services, conventions, build or deployment | `Architecture.md` |
+| Something that makes an existing statement in the docs untrue | That statement, wherever it is (search `Documents/Technical/` for the name you changed) |
+
+A **new feature area** gets a new `Features/<Name>.md` following the shape of the existing ones,
+and a row in the *Documentation map* at the end of `Architecture.md`.
+
+Write for a developer (or Claude) about to change the code: file paths, the request flow, the
+procedures called, the ids and rules the code depends on, and the traps. Describe what the code
+does now; don't leave history or TODO notes in place of facts. If the code and the docs disagree
+and you are not changing that code, fix the docs and mention it.
+
+### Adding a document to the solution
+
+Every document must also be listed in `StockManagement.sln` so it appears in Visual Studio's
+Solution Explorer. The solution folders mirror the physical folders:
+
+```
+Documents   {962C731E-842A-4A54-AA8B-6D3B861193DE}
+└── Technical   {3AE184C1-A971-4CD2-950A-0634CE0B11C3}   Architecture.md
+    ├── Database    {C0C2C33A-9382-4448-BE2D-9148973BE655}
+    └── Features    {4B8604CB-CE09-41D0-A0E5-19E3765FEC6D}
+```
+
+Add one line per document inside the matching folder's `ProjectSection(SolutionItems)` block, e.g.
+in the `Features` block:
+
+```
+		Documents\Technical\Features\NewFeature.md = Documents\Technical\Features\NewFeature.md
+```
+
+Do not create new solution folders for existing physical folders; nesting is declared in
+`GlobalSection(NestedProjects)`. Solution folders take no `ProjectConfigurationPlatforms` entries.
+Keep the file's CRLF line endings. Delete a document's line when you delete the document.
+
+Use relative links inside documents (`../../StockManagement.Database/...` from `Architecture.md`,
+`../../../StockManagement.Database/...` from `Database/` and `Features/`) so they resolve both in
+the editor and on GitHub.
 
 ## Architecture
 
@@ -82,7 +124,7 @@ StockManagement.Client (Blazor WASM)  ──HTTP──▶  StockManagement (host
 - **StockManagement.Models** — shared by every project. Contains two distinct model families:
   - `*Dto` (in `Dto/`) — database-shape objects passed between Repositories and Services only.
   - `*EditModel` / `*ResponseModel` — API/UI contracts. `EditModel` = inbound (create/update), `ResponseModel` = outbound (read). These are what controllers and the Blazor client exchange.
-- **StockManagement.Repositories** — one class per aggregate, calls stored procedures via **Dapper**. Constructor-injected `IDbConnection` (a scoped `SqlConnection`).
+- **StockManagement.Repositories** — one class per aggregate, calls stored procedures via **Dapper**. Constructor-injected `IDbConnection` (a `SqlConnection` registered as **transient**).
 - **StockManagement.Services** — thin orchestration layer; maps `EditModel ⇄ Dto` via **AutoMapper** and delegates to repositories.
 - **StockManagement/StockManagement** — the ASP.NET Core host. Contains `ApiControllers/` (REST endpoints), Blazor server components, Identity, and cross-cutting services.
 - **StockManagement.Client** — Blazor WebAssembly. Pages call typed **client data services** that wrap `HttpClient` against the host's `api/*` controllers.
@@ -151,7 +193,7 @@ them into a single document.
 
 - Naming: `dbo.<Entity>_<Action>` — e.g. `Product_Create`, `Product_LoadAll`, `Product_Update`, `Product_Delete`, `Activity_LoadFiltered`.
 - Repositories pass an `@Success` (bool) and, for creates, an `@Id` **output parameter**. On `@Success = false` the repository throws `UnauthorizedAccessException`.
-- Every mutating proc takes `@CurrentUserId` — the app enforces per-user authorization inside SQL. Controllers resolve the user via `IdentityUserAccessor.GetRequiredUserAsync(HttpContext)` and pass `appUser.Id` down.
+- Every mutating proc takes `@CurrentUserId` and stamps it into the audit columns. It is **audit only** — no proc filters or authorises by it; every signed-in user sees all data. Controllers resolve the user via `IdentityUserAccessor.GetRequiredUserAsync(HttpContext)` and pass `appUser.Id` down.
 - Finance objects live in the `finance` schema and their own `Finance/` sub-namespaces across every project; core stock objects use `dbo`.
 
 ### Cross-cutting details

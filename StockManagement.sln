@@ -31,9 +31,35 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Deployment Scripts", "Deplo
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documents", "Documents", "{962C731E-842A-4A54-AA8B-6D3B861193DE}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Technical", "Technical", "{3AE184C1-A971-4CD2-950A-0634CE0B11C3}"
 	ProjectSection(SolutionItems) = preProject
-		Documents\AccountsModuleDesign.md = Documents\AccountsModuleDesign.md
-		Documents\StockValuationPointInTime.md = Documents\StockValuationPointInTime.md
+		Documents\Technical\Architecture.md = Documents\Technical\Architecture.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Database", "Database", "{C0C2C33A-9382-4448-BE2D-9148973BE655}"
+	ProjectSection(SolutionItems) = preProject
+		Documents\Technical\Database\AuthSchema.md = Documents\Technical\Database\AuthSchema.md
+		Documents\Technical\Database\DboSchema.md = Documents\Technical\Database\DboSchema.md
+		Documents\Technical\Database\FinanceSchema.md = Documents\Technical\Database\FinanceSchema.md
+		Documents\Technical\Database\Overview.md = Documents\Technical\Database\Overview.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Features", "Features", "{4B8604CB-CE09-41D0-A0E5-19E3765FEC6D}"
+	ProjectSection(SolutionItems) = preProject
+		Documents\Technical\Features\Activities.md = Documents\Technical\Features\Activities.md
+		Documents\Technical\Features\DeliveryNotes.md = Documents\Technical\Features\DeliveryNotes.md
+		Documents\Technical\Features\FinanceLedger.md = Documents\Technical\Features\FinanceLedger.md
+		Documents\Technical\Features\FinanceLedgerPortingGuide.md = Documents\Technical\Features\FinanceLedgerPortingGuide.md
+		Documents\Technical\Features\FinanceReports.md = Documents\Technical\Features\FinanceReports.md
+		Documents\Technical\Features\InventoryBatches.md = Documents\Technical\Features\InventoryBatches.md
+		Documents\Technical\Features\LocationsAndContacts.md = Documents\Technical\Features\LocationsAndContacts.md
+		Documents\Technical\Features\ProductsAndProductTypes.md = Documents\Technical\Features\ProductsAndProductTypes.md
+		Documents\Technical\Features\SettingsAndAuthentication.md = Documents\Technical\Features\SettingsAndAuthentication.md
+		Documents\Technical\Features\StockAndSalesReports.md = Documents\Technical\Features\StockAndSalesReports.md
+		Documents\Technical\Features\StockOrders.md = Documents\Technical\Features\StockOrders.md
+		Documents\Technical\Features\StockSales.md = Documents\Technical\Features\StockSales.md
+		Documents\Technical\Features\StockValuation.md = Documents\Technical\Features\StockValuation.md
 	EndProjectSection
 EndProject
 Global
@@ -83,6 +109,11 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{3AE184C1-A971-4CD2-950A-0634CE0B11C3} = {962C731E-842A-4A54-AA8B-6D3B861193DE}
+		{C0C2C33A-9382-4448-BE2D-9148973BE655} = {3AE184C1-A971-4CD2-950A-0634CE0B11C3}
+		{4B8604CB-CE09-41D0-A0E5-19E3765FEC6D} = {3AE184C1-A971-4CD2-950A-0634CE0B11C3}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {A881A362-536A-4896-BA82-9BA574A7B11A}
