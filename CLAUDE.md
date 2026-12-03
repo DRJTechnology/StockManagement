@@ -6,6 +6,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 StockManagement is a .NET 9 Blazor Web App (interactive WebAssembly render mode) for inventory, sales, and small-business finance/accounting. It uses a layered architecture over a SQL Server database that is driven **entirely through stored procedures** (no EF Core / ORM for domain data — Identity is the only EF exception, and even that uses custom stores).
 
+## Clarify requirements before changing anything
+
+**After every request to change or add something, ask whatever questions you need to understand
+the requirements fully — before creating a branch or editing any file.** Read the relevant code and
+documentation first, so the questions are about real gaps rather than things the repository already
+answers.
+
+Ask about anything that would change what you build, for example:
+
+- scope — which screens, reports, entities or users are affected, and what is explicitly out of scope
+- behaviour — expected results, edge cases, validation and error handling
+- data — new or changed columns, existing rows that need migrating, effect on finance reports or
+  stock valuation
+- UI — where it appears, layout, wording, and whether it follows an existing screen
+- whether it is a feature or a fix (this decides the branch prefix — see *Branching*)
+
+Ask all the questions together, not one at a time, and wait for the answers. If the request is
+already completely clear, say so in one line and carry on. Don't ask about things you can work out
+from the code or that have an obvious conventional answer.
+
 ## Build, Run, Test
 
 All commands run from the repository root.
@@ -29,6 +49,29 @@ docker compose up -d
 There is **no test project** in the solution. Do not assume a test runner exists.
 
 The database is a SQL Server Database Project (`.sqlproj`). Schema and stored procedures live under `StockManagement.Database/` and are published/deployed as a DACPAC, not via migrations.
+
+## Branching
+
+`development` is the integration branch; `master` is the release branch. Work is never done
+directly on `development`.
+
+**When starting a new feature or fix and the current branch is `development`, first create a new
+branch from `development` and switch to it** — before editing any file:
+
+```bash
+git switch development
+git pull
+git switch -c features/<short-kebab-case-name>   # new feature
+git switch -c fix/<short-kebab-case-name>        # bug fix
+```
+
+Prefix the branch with its kind — `features/` for a new feature, `fix/` for a bug fix — and name
+the rest after the work, in kebab-case (e.g. `features/insights-page`,
+`fix/sale-date-timezone`). One branch per feature or fix. If you are already on a feature or fix
+branch, keep working there.
+
+Feature branches are merged into `development` by pull request; `development` is then merged into
+`master` by pull request for release. Open feature PRs against `development`, not `master`.
 
 ## Deployment
 
