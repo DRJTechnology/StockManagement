@@ -30,6 +30,29 @@ There is **no test project** in the solution. Do not assume a test runner exists
 
 The database is a SQL Server Database Project (`.sqlproj`). Schema and stored procedures live under `StockManagement.Database/` and are published/deployed as a DACPAC, not via migrations.
 
+## Branching
+
+`development` is the integration branch; `master` is the release branch. Work is never done
+directly on `development`.
+
+**When starting a new feature or fix and the current branch is `development`, first create a new
+branch from `development` and switch to it** — before editing any file:
+
+```bash
+git switch development
+git pull
+git switch -c features/<short-kebab-case-name>   # new feature
+git switch -c fix/<short-kebab-case-name>        # bug fix
+```
+
+Prefix the branch with its kind — `features/` for a new feature, `fix/` for a bug fix — and name
+the rest after the work, in kebab-case (e.g. `features/insights-page`,
+`fix/sale-date-timezone`). One branch per feature or fix. If you are already on a feature or fix
+branch, keep working there.
+
+Feature branches are merged into `development` by pull request; `development` is then merged into
+`master` by pull request for release. Open feature PRs against `development`, not `master`.
+
 ## Deployment
 
 Production deploy is a manual PowerShell flow, not CI. `.github/workflows/` is empty. `PowerShell/DeployStockManagement.ps1` builds the Docker image, saves it to a tar, `scp`s it to a home server, and runs `docker compose up -d` over SSH.
