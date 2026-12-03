@@ -6,6 +6,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 StockManagement is a .NET 9 Blazor Web App (interactive WebAssembly render mode) for inventory, sales, and small-business finance/accounting. It uses a layered architecture over a SQL Server database that is driven **entirely through stored procedures** (no EF Core / ORM for domain data — Identity is the only EF exception, and even that uses custom stores).
 
+## Clarify requirements before changing anything
+
+**After every request to change or add something, ask whatever questions you need to understand
+the requirements fully — before creating a branch or editing any file.** Read the relevant code and
+documentation first, so the questions are about real gaps rather than things the repository already
+answers.
+
+Ask about anything that would change what you build, for example:
+
+- scope — which screens, reports, entities or users are affected, and what is explicitly out of scope
+- behaviour — expected results, edge cases, validation and error handling
+- data — new or changed columns, existing rows that need migrating, effect on finance reports or
+  stock valuation
+- UI — where it appears, layout, wording, and whether it follows an existing screen
+- whether it is a feature or a fix (this decides the branch prefix — see *Branching*)
+
+Ask all the questions together, not one at a time, and wait for the answers. If the request is
+already completely clear, say so in one line and carry on. Don't ask about things you can work out
+from the code or that have an obvious conventional answer.
+
 ## Build, Run, Test
 
 All commands run from the repository root.
