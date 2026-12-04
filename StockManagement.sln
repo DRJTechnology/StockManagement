@@ -35,6 +35,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Technical", "Technical", "{3AE184C1-A971-4CD2-950A-0634CE0B11C3}"
 	ProjectSection(SolutionItems) = preProject
 		Documents\Technical\Architecture.md = Documents\Technical\Architecture.md
+		Documents\Technical\Release.md = Documents\Technical\Release.md
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Database", "Database", "{C0C2C33A-9382-4448-BE2D-9148973BE655}"

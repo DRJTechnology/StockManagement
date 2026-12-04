@@ -1,4 +1,5 @@
-﻿
+﻿-- Release-Stage: Post
+
 -- Populate the TransactionType table with initial data
 INSERT INTO [finance].[TransactionType] ([Id],[Type],[Deleted],[CreateUserId],[CreateDate],[AmendUserId],[AmendDate])
 VALUES (1,'Journal',0,0,GETDATE(),0,GETDATE())

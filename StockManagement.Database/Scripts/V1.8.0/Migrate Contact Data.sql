@@ -1,4 +1,5 @@
-﻿---------------------
+﻿-- Release-Stage: Pre
+---------------------
 -- PRE-RELEASE SCRIPT
 ---------------------
 EXEC sp_rename 'dbo.Activity.VenueId', 'LocationId', 'COLUMN';
