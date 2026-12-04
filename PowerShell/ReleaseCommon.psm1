@@ -173,12 +173,19 @@ function Test-ServerRegistryLogin {
     # that entry, so grepping for the registry name covers both cases.
     param($Config, [string]$Registry)
     $command = "sudo -v || exit 4; if sudo grep -qs '$Registry' /root/.docker/config.json; then exit 0; else exit 10; fi"
-    & ssh -t "$($Config.SshUser)@$($Config.Host)" $command
-    switch ($LASTEXITCODE) {
+    # Not '& ssh': this function's output is captured by the caller's if (...), and PowerShell would
+    # then redirect ssh's stdout, hiding the remote sudo prompt (the release appeared to hang).
+    # Start-Process -NoNewWindow gives ssh the console itself. $Command has no double quotes.
+    $process = Start-Process -FilePath 'ssh' -NoNewWindow -PassThru `
+        -ArgumentList ('-t {0}@{1} "{2}"' -f $Config.SshUser, $Config.Host, $command)
+    $null = $process.Handle   # keeps ExitCode readable after the process exits
+    $process.WaitForExit()
+    Write-Host ''
+    switch ($process.ExitCode) {
         0 { return $true }
         10 { return $false }
         4 { throw 'sudo on the server failed (wrong password?).' }
-        default { throw "Could not check the server's Docker login (ssh exit code $LASTEXITCODE)." }
+        default { throw "Could not check the server's Docker login (ssh exit code $($process.ExitCode))." }
     }
 }
 
