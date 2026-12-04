@@ -167,6 +167,21 @@ function Invoke-Ssh {
     if ($LASTEXITCODE -ne 0) { throw "Remote command failed (exit code $LASTEXITCODE)." }
 }
 
+function Test-ServerRegistryLogin {
+    # True when the server's root Docker (the deploy runs sudo docker) has a login for $Registry,
+    # i.e. /root/.docker/config.json has an auths entry for it. A credential helper still leaves
+    # that entry, so grepping for the registry name covers both cases.
+    param($Config, [string]$Registry)
+    $command = "sudo -v || exit 4; if sudo grep -qs '$Registry' /root/.docker/config.json; then exit 0; else exit 10; fi"
+    & ssh -t "$($Config.SshUser)@$($Config.Host)" $command
+    switch ($LASTEXITCODE) {
+        0 { return $true }
+        10 { return $false }
+        4 { throw 'sudo on the server failed (wrong password?).' }
+        default { throw "Could not check the server's Docker login (ssh exit code $LASTEXITCODE)." }
+    }
+}
+
 # ---------------------------------------------------------------------------
 # SQL
 # ---------------------------------------------------------------------------

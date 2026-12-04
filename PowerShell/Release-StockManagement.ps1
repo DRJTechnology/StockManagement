@@ -12,6 +12,9 @@
                       Packages. Refuses if <Version> already exists there (bump the Version).
          Production - no rebuild: promotes the <Version> image already released to Test by adding
                       the production and latest tags.
+         -DeployOnly skips the Test build and push and deploys the <Version> image already there.
+    Pre-flight also checks over SSH that the server's root Docker is logged in to the registry
+    (it warns and asks, since a public package needs no login).
     4. Deploy: over SSH sets APP_VERSION=<Version> in the server's .env, pulls the image and
        restarts with docker compose, then waits for the site to answer.
 
@@ -23,6 +26,8 @@
 .EXAMPLE
     .\Release-StockManagement.ps1 -Environment Test
 .EXAMPLE
+    .\Release-StockManagement.ps1 -Environment Test -DeployOnly
+.EXAMPLE
     .\Release-StockManagement.ps1 -Environment Production
 #>
 [CmdletBinding()]
@@ -33,7 +38,10 @@ param(
     # Skip the database check entirely (not recommended).
     [switch]$SkipDatabase,
     # Test only: rebuild and overwrite an image version that already exists in GitHub Packages.
-    [switch]$Force
+    [switch]$Force,
+    # Deploy the <Version> image already in GitHub Packages without building or pushing it, e.g. to
+    # retry a deploy that failed after the push. Production never builds, so there it changes nothing.
+    [switch]$DeployOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,6 +52,7 @@ $logPath = Start-ReleaseLog "release-$($Environment.ToLowerInvariant())"
 $exitCode = 0
 
 try {
+    if ($DeployOnly -and $Force) { throw '-DeployOnly and -Force contradict each other: -Force rebuilds the image, -DeployOnly never builds.' }
     $config = Get-ReleaseConfig $Environment
     $version = Get-AppVersion
     $imageVersion = "$($config.Image):$version"
@@ -76,6 +85,18 @@ try {
     Assert-Reachable $config -Ssh
     Assert-DockerReady $config.Image
 
+    # The server pulls the image as root (sudo docker), so root needs its own registry login unless
+    # the package is public. Checked now rather than discovered after the build.
+    $registry = ($config.Image -split '/')[0]
+    Write-Info "Checking the server's Docker login for $registry (SSH and sudo may ask for passwords) ..."
+    if (Test-ServerRegistryLogin $config $registry) { Write-Ok "Server Docker logged in to $registry" }
+    else {
+        Write-Warn "Docker on $($config.Host) is not logged in to $registry, so pulling a private package will fail."
+        Write-Info "Fix (token with read:packages): ssh -t $($config.SshUser)@$($config.Host) 'sudo docker login $registry -u <github-user>'"
+        Write-Info 'Not needed if the package is public.'
+        if (-not $CheckOnly -and -not (Confirm-Choice 'Continue anyway (only if the package is public)?')) { throw 'Cancelled: log the server in to the registry first.' }
+    }
+
     # ------------------------------------------------------------------ database
     $dbOk = $true
     if ($SkipDatabase) {
@@ -94,9 +115,13 @@ try {
     Write-Step "Image $imageVersion"
     $exists = Test-ImageTagExists $imageVersion
 
-    if ($Environment -eq 'Test') {
+    if ($Environment -eq 'Test' -and $DeployOnly) {
+        if (-not $exists) { throw "$imageVersion is not in GitHub Packages, so there is nothing to deploy. Run without -DeployOnly to build and push it." }
+        Write-Ok "$imageVersion found - deploying it as is (-DeployOnly: no build or push)"
+    }
+    elseif ($Environment -eq 'Test') {
         if ($exists -and -not $Force) {
-            throw "$imageVersion already exists in GitHub Packages. Bump ""Version"" in StockManagement/StockManagement/appsettings.json for a new release (or use -Force to rebuild this version for Test)."
+            throw "$imageVersion already exists in GitHub Packages. Bump ""Version"" in StockManagement/StockManagement/appsettings.json for a new release, use -DeployOnly to deploy the existing image, or -Force to rebuild this version for Test."
         }
         if ($exists) { Write-Warn "$imageVersion exists and will be overwritten (-Force)." }
         else { Write-Ok "$version is a new version" }

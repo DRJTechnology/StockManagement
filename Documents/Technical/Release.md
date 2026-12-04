@@ -89,13 +89,17 @@ What the release script does:
 
 1. **Pre-flight** — reads the version; the git tree must be clean; warns (and asks) if not on the
    expected branch; checks SSH reachability; checks Docker is running and logged in to `ghcr.io`.
+   Then, over SSH (`Test-ServerRegistryLogin`), checks the **server's** root Docker has a login for
+   `ghcr.io` (an `auths` entry in `/root/.docker/config.json`). If not, it prints the `docker login`
+   command and asks whether to continue — say yes only if the package is public. This costs one SSH
+   and one `sudo` password prompt without SSH keys.
 2. **Database** — runs `Test-DatabaseUpdates.ps1` (see
    [Database/Overview.md](Database/Overview.md#4-deployment-and-release-scripts)). If updates are
    pending it shows them and offers to back up and apply; if the database is still not up to date
    the release stops. `-SkipDatabase` bypasses this.
 3. **Image**
-   - *Test*: stops if `:<Version>` already exists in GitHub Packages (bump the version; `-Force`
-     rebuilds it for Test). Otherwise `docker build` with OCI labels for source, version and commit
+   - *Test*: stops if `:<Version>` already exists in GitHub Packages (bump the version;
+     `-DeployOnly` deploys the existing image; `-Force` rebuilds it for Test). Otherwise `docker build` with OCI labels for source, version and commit
      (the source label links the package to the repository), then pushes `:<Version>` and `:test`.
    - *Production*: no build. `:<Version>` must already exist (released to Test); adds `:production`
      and `:latest` with `docker buildx imagetools create`.
@@ -104,6 +108,11 @@ What the release script does:
    <AppServiceName>`, `docker compose up -d`, `docker image prune -f`.
 5. **Health** — polls `AppUrl` for a 200 for up to 90 seconds. Then check the header shows
    "Client Version: x.y.z".
+
+**Retrying a failed deploy**: if the image was pushed but the deploy failed (e.g. the server
+could not pull it), fix the cause and run `.\Release-StockManagement.ps1 -Environment Test
+-DeployOnly`. It checks `:<Version>` exists, skips the build and push, and deploys it. It cannot
+be combined with `-Force`. Production never builds, so it changes nothing there.
 
 Rolling back: set `APP_VERSION` in the server's `.env` to the previous version and run
 `sudo docker compose up -d`. Database changes are not rolled back — restore the backup the check
