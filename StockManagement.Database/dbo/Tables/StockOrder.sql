@@ -1,7 +1,8 @@
 ﻿CREATE TABLE [dbo].[StockOrder] (
     [Id]                    INT      IDENTITY (1, 1) NOT NULL,
     [Date]                  DATE     NOT NULL,
-    [ContactId]             INT      NOT NULL,
+    [ContactId]             INT      NULL,
+    [IsSelfProduced]        BIT      CONSTRAINT [DF_StockOrder_IsSelfProduced] DEFAULT ((0)) NOT NULL,
     [TotalCost]             MONEY    NULL,
     [PaymentRecorded]       BIT      CONSTRAINT [DF_StockOrder_PaymentRecorded] DEFAULT ((0)) NOT NULL,
     [StockReceiptRecorded]  BIT      CONSTRAINT [DF_StockOrder_StockOrderRecorded] DEFAULT ((0)) NOT NULL,

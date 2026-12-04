@@ -13,7 +13,8 @@ BEGIN
 		so.[Id],
 		so.[Date],
 		so.[ContactId],
-		c.[Name] AS ContactName,
+		ISNULL(c.[Name], 'Self-produced') AS ContactName,
+		so.[IsSelfProduced],
 		so.TotalCost,
 		so.[PaymentRecorded],
 		so.[StockReceiptRecorded],
@@ -21,7 +22,7 @@ BEGIN
 		so.[AmendUserID],
 		so.[AmendDate]
 	FROM [StockOrder] so
-	INNER JOIN [Contact] c ON so.ContactId = c.Id
+	LEFT OUTER JOIN [Contact] c ON so.ContactId = c.Id -- NULL for self-produced stock
 	WHERE
 		so.[Deleted] <> 1
 	ORDER BY

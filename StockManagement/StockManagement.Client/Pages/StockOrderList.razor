@@ -84,7 +84,11 @@ else
                                 Paid:
                             </div>
                             <div class="col-8 col-md-1 col-lg-1">
-                                @if (stockOrder.PaymentRecorded)
+                                @if (stockOrder.IsSelfProduced)
+                                {
+                                    <span class="px-1">N/A</span>
+                                }
+                                else if (stockOrder.PaymentRecorded)
                                 {
                                     <span class="px-1">Yes</span>
                                 }

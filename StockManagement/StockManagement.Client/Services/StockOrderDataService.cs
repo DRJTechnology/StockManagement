@@ -55,5 +55,30 @@ namespace StockManagement.Client.Services
                 throw;
             }
         }
+
+        public async Task<bool> AddSelfProducedStock(int stockOrderId)
+        {
+            try
+            {
+                var response = await httpClient.PostAsJsonAsync<int>($"api/{ApiControllerName}/AddSelfProducedStock", stockOrderId);
+                if (response == null || !response.IsSuccessStatusCode)
+                {
+                    throw new Exception($"Failed to add self-produced stock.");
+                }
+
+                var returnValue = await response.Content.ReadFromJsonAsync<ApiResponse>();
+                if (returnValue == null || !returnValue.Success)
+                {
+                    throw new Exception(returnValue?.ErrorMessage ?? "Failed to add self-produced stock.");
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                await ErrorService.NotifyErrorAsync(ex.Message);
+                throw;
+            }
+        }
     }
 }

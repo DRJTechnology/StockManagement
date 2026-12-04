@@ -99,17 +99,20 @@ when the document is confirmed. See [Activities](../Features/Activities.md).
 All three documents are header + detail. Each detail row creates one `Activity` in the same
 transaction; header date and location edits are pushed down to those activities.
 
-### `dbo.StockOrder` / `dbo.StockOrderDetail` — buying stock
+### `dbo.StockOrder` / `dbo.StockOrderDetail` — buying or producing stock
 | Header column | Notes |
 |---|---|
-| `Date DATE`, `ContactId` (supplier) | |
-| `TotalCost MONEY NULL` | Set when payment is recorded |
-| `PaymentRecorded BIT` | Payment posted to the ledger and batches created (pending) |
-| `StockReceiptRecorded BIT` | Stock received — batches activated |
-| `TransactionId NULL` → `finance.Transaction` | The purchase journal |
+| `Date DATE` | Order date; for self-produced stock also the batches' `PurchaseDate` |
+| `ContactId NULL` → `Contact` | The supplier. **NULL for self-produced orders**, so every load joins `Contact` with a `LEFT JOIN` and shows `'Self-produced'` |
+| `IsSelfProduced BIT` (default 0) | Stock made in-house from already-expensed consumables: no supplier, no payment, nil cost. Fixed once `PaymentRecorded = 1` |
+| `TotalCost MONEY NULL` | Set when payment is recorded; 0 for self-produced |
+| `PaymentRecorded BIT` | Payment posted to the ledger and batches created (pending). Also set (with no journal) when self-produced stock is added |
+| `StockReceiptRecorded BIT` | Stock received — batches activated. Set at the same time as `PaymentRecorded` for self-produced stock |
+| `TransactionId NULL` → `finance.Transaction` | The purchase journal; always NULL for self-produced |
 
 Detail: `ProductId`, `ProductTypeId`, `Quantity`, `InitialInventoryBatchId NULL` (the batch created
-for the line on payment). Detail creates an `Action 1` activity at location 1.
+for the line on payment, or when self-produced stock is added). Detail creates an `Action 1`
+activity at location 1.
 See [StockOrders](../Features/StockOrders.md).
 
 ### `dbo.DeliveryNote` / `dbo.DeliveryNoteDetail` — moving stock to a venue
@@ -173,13 +176,14 @@ There is no UI over it; query it directly.
 
 | Procedure | Behaviour |
 |---|---|
-| `StockOrder_Create` / `_Update` | `_Update` also re-dates the order's activities |
+| `StockOrder_Create` / `_Update` | Take `@IsSelfProduced`; store `ContactId = NULL` when it is set. `_Update` also re-dates the order's activities, and fails if the flag would change after `PaymentRecorded = 1` |
 | `StockOrder_Delete` | Soft-deletes header, details and their activities. Does not touch batches or the ledger. |
-| `StockOrder_LoadAll` / `_LoadById` | `_LoadById` returns two result sets: header, details |
+| `StockOrder_LoadAll` / `_LoadById` | `LEFT JOIN Contact`; `ContactName` is `'Self-produced'` when there is no supplier. `_LoadById` returns two result sets: header, details |
 | `StockOrderDetail_Create` | Inserts the line and an `Action 1` activity at location 1 dated the order date |
 | `StockOrderDetail_Update` / `_Delete` | Keep the linked activity in step |
 | `StockOrder_CreateStockOrderPayments` | Takes `finance.StockPaymentTableType`. Posts `Transaction_CreateExpenseIncome` (type 2, account 6 Inventory → Dr Inventory / Cr 3 Owner's Capital), stamps `TotalCost`, `TransactionId`, `PaymentRecorded`; per line creates a **Pending** `InventoryBatch` at location 1 at the line's unit price, links it to the line's `Action 1` activity via `InventoryBatchActivity`, and sets `InitialInventoryBatchId`. |
 | `StockOrder_ActivateStock` | Sets the order's pending batches to **Active** and `StockReceiptRecorded = 1` |
+| `StockOrder_AddSelfProducedStock` | Self-produced orders only (`IsSelfProduced = 1`, not yet added — otherwise it raises). **Posts no journal.** Per line creates an **Active** `InventoryBatch` at location 1 with `UnitCost = 0` and `PurchaseDate` = the order date, links it to the line's `Action 1` activity and sets `InitialInventoryBatchId`; then sets `TotalCost = 0`, `PaymentRecorded = 1`, `StockReceiptRecorded = 1` |
 
 ### Delivery notes
 

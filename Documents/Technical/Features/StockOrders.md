@@ -2,7 +2,8 @@
 
 **Buying stock from a supplier: record what was ordered, record what was paid, then confirm it
 arrived. Payment creates the cost batches and the ledger posting; receipt makes the stock
-available.**
+available.** Stock the business makes itself goes through the same screen as a
+**self-produced** order — no supplier, no payment, nil cost (§3).
 
 ---
 
@@ -59,28 +60,63 @@ Any failure rolls the lot back and logs to `dbo.ErrorLog`.
 
 ---
 
-## 3. Screens
+## 3. Self-produced (nil-cost) stock
 
-| Route | Page | Notes |
-|---|---|---|
-| `/stock-order-list` | `StockOrderList.razor` | All orders, newest first, with payment/receipt status. Navigation label: **New Stock In**. |
-| `/stock-order/{id}` | `StockOrder.razor` (+ `StockOrderDetailEditModal`, `StockOrderRecordPaymentModal`) | `id = 0` creates a new order dated today (browser clock) |
+Stock made in-house from consumables the business has already bought and expensed (e.g. prints
+made with the printer, ink and paper) has no purchase cost. It is entered as a stock order with
+**Self-produced (no cost)** ticked (`StockOrder.IsSelfProduced = 1`):
+
+```
+ Draft (self-produced) ──────────── Add to Stock ───────────▶ In stock
+ no supplier; lines editable        PaymentRecorded = 1, StockReceiptRecorded = 1
+                                    • Active batches at UnitCost 0
+                                    • NO journal
+```
+
+- The supplier is hidden and stored as `ContactId = NULL`; lists show **Self-produced**.
+  `StockOrderEditModel` (an `IValidatableObject`) requires a supplier only when the flag is off.
+- The flag can be changed while the order is a draft; `StockOrder_Update` refuses once
+  `PaymentRecorded = 1`, and the checkbox is disabled.
+- *Record Payment* / *Receive Stock* are replaced by one **Add to Stock** button (confirmation
+  dialog; disabled while unsaved or with no lines): `POST api/StockOrder/AddSelfProducedStock`
+  (body: order id) → `StockOrderService.AddSelfProducedStockAsync` →
+  `dbo.StockOrder_AddSelfProducedStock`. Each line becomes an **Active** batch in the stock room
+  with `UnitCost = 0` and `PurchaseDate` = the order date; no ledger entry is posted, because the
+  materials were expensed when bought.
+- Both `PaymentRecorded` and `StockReceiptRecorded` are set, so every "locked once paid/received"
+  rule on the page applies unchanged. The list shows *Paid* as **N/A**.
+- When the stock is later sold or written off, FIFO removes it at £0, so the COGS / shrinkage
+  journals carry £0. Stock valuation reports it as nil-cost stock
+  ([StockValuation](StockValuation.md#3-step-two--the-valuation)).
+
+Before V2.4.0 there was no way to add stock at nil cost, so self-produced stock was entered as
+£0.01 orders. `Scripts/V2.4.0/1. Convert penny stock orders to self-produced.sql` converts them
+(see [Overview](../Database/Overview.md#4-deployment-and-release-scripts)).
 
 ---
 
-## 4. Code path
+## 4. Screens
+
+| Route | Page | Notes |
+|---|---|---|
+| `/stock-order-list` | `StockOrderList.razor` | All orders, newest first, with payment/receipt status (*Paid* = N/A and supplier = *Self-produced* for self-produced orders). Navigation label: **New Stock In**. |
+| `/stock-order/{id}` | `StockOrder.razor` (+ `StockOrderDetailEditModal`, `StockOrderRecordPaymentModal`) | `id = 0` creates a new order dated today (browser clock). *Self-produced (no cost)* checkbox under the date. |
+
+---
+
+## 5. Code path
 
 | Layer | Files |
 |---|---|
-| Client | `IStockOrderDataService` / `StockOrderDataService` (`GenericDataService` + `CreateStockOrderPayments`, `MarkStockReceived`); `IStockOrderDetailDataService` / `StockOrderDetailDataService` |
-| API | `StockOrderController` — `GET`, `GET {id}`, `POST`, `PUT`, `DELETE {id}`, `POST CreateStockOrderPayments`, `POST MarkStockReceived` (body: order id); `StockOrderDetailController` — `POST`, `PUT`, `DELETE {id}` |
+| Client | `IStockOrderDataService` / `StockOrderDataService` (`GenericDataService` + `CreateStockOrderPayments`, `MarkStockReceived`, `AddSelfProducedStock`); `IStockOrderDetailDataService` / `StockOrderDetailDataService`. The server-side `ClientStockOrderDataService` throws `NotImplementedException` for these (the page is WASM-only). |
+| API | `StockOrderController` — `GET`, `GET {id}`, `POST`, `PUT`, `DELETE {id}`, `POST CreateStockOrderPayments`, `POST MarkStockReceived`, `POST AddSelfProducedStock` (both body: order id); `StockOrderDetailController` — `POST`, `PUT`, `DELETE {id}` |
 | Services / repositories | `StockOrderService`, `StockOrderDetailService`, `StockOrderRepository`, `StockOrderDetailRepository` |
-| Procedures | `dbo.StockOrder_Create`, `_Update`, `_Delete`, `_LoadAll`, `_LoadById` (2 result sets), `_CreateStockOrderPayments`, `_ActivateStock`; `dbo.StockOrderDetail_Create`, `_Update`, `_Delete` |
+| Procedures | `dbo.StockOrder_Create`, `_Update`, `_Delete`, `_LoadAll`, `_LoadById` (2 result sets), `_CreateStockOrderPayments`, `_ActivateStock`, `_AddSelfProducedStock`; `dbo.StockOrderDetail_Create`, `_Update`, `_Delete` |
 | Models | `StockOrderEditModel`, `StockOrderResponseModel` (with `DetailList`), `StockOrderDetailEditModel`, `StockOrderDetailResponseModel`, `StockOrderPaymentsCreateModel`, `StockOrderDetailPaymentEditModel`, `StockOrderDetailPaymentResponseModel`, `StockOrderDto`, `StockOrderDetailDto` |
 
 ---
 
-## 5. Things to know
+## 6. Things to know
 
 - `StockOrder_Delete` soft-deletes the order, lines and activities but does **not** reverse a
   posted payment or remove batches. The UI therefore disables *Delete* once payment is recorded.
@@ -89,3 +125,5 @@ Any failure rolls the lot back and logs to `dbo.ErrorLog`.
   activity appears in the Activities log.
 - The supplier list comes from `Contact_LoadByType(Supplier)`, which includes
   customer-and-supplier contacts.
+- `StockOrder.ContactId` is nullable (self-produced orders). Any new query that joins a stock
+  order to `Contact` must use a `LEFT JOIN`, or self-produced orders silently disappear.

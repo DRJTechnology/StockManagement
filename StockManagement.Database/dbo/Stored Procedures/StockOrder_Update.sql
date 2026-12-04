@@ -3,12 +3,16 @@
 -- Create date: 02 Jul 2025
 -- Description:	Update Stock Order
 -- =========================================================
+-- 03 Dec 2026 - Dave Brown - IsSelfProduced added; it cannot change once
+--                            payment (or nil-cost stock) has been recorded
+-- =========================================================
 CREATE PROCEDURE [dbo].[StockOrder_Update]
 (
 	@Success bit output,
 	@Id int,
 	@Date datetime,
-	@ContactId int,
+	@ContactId int = NULL,
+	@IsSelfProduced bit = 0,
 	@Deleted bit,
 	@CurrentUserId int
 )
@@ -25,11 +29,26 @@ BEGIN
 	BEGIN TRY
 		BEGIN TRANSACTION
 
+		-- The self-produced flag decides how the stock is costed, so it is
+		-- fixed once the order has been paid for / added to stock
+		IF EXISTS (SELECT 1 FROM [StockOrder]
+				   WHERE [Id] = @Id
+					 AND [PaymentRecorded] = 1
+					 AND [IsSelfProduced] <> @IsSelfProduced)
+		BEGIN
+			RAISERROR('The self-produced flag cannot be changed after the stock has been paid for or added.', 16, 1)
+		END
+
+		-- Self-produced stock has no supplier
+		IF @IsSelfProduced = 1
+			SET @ContactId = NULL
+
 		-- Update the stock order
 		UPDATE [StockOrder]
 		SET
 			[Date] = @Date,
 			[ContactId] = @ContactId,
+			[IsSelfProduced] = @IsSelfProduced,
 			[Deleted] = @Deleted,
 			[AmendUserID] = @CurrentUserId,
 			[AmendDate] = @UpdateDate

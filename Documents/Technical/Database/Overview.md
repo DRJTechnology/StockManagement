@@ -24,7 +24,7 @@ StockManagement.Database/
 ├── dbo/Tables, dbo/Stored Procedures
 ├── finance/Tables, finance/Stored Procedures, finance/Views, finance/User Defined Types
 ├── auth/Tables, auth/Stored Procedures
-└── Scripts/               One-off release scripts (V1.8.0 … V2.1.0) and ad-hoc queries
+└── Scripts/               One-off release scripts (V1.8.0 … V2.4.0) and ad-hoc queries
 ```
 
 Every object file must be listed in the `.sqlproj` as `<Build Include="…" />` or it will not be in
@@ -187,6 +187,7 @@ empty database needs them inserted by hand before the application works.
 | `V2.0.3` | `0. Rename column.sql` | `StockSaleDetail.TransactionId` → `TransactionDetailId` |
 | `V2.0.7` | `Data Updates V2.0.7.sql` | Added `dbo.Setting` 6 (owner's name) |
 | `V2.1.0` | `1. Fix BST dates and convert to DATE.sql` | Moved BST-shifted dates forward a day and narrowed date columns to `DATE`. **Run once, before** the V2.1.0 DACPAC. |
+| `V2.4.0` | `1. Convert penny stock orders to self-produced.sql` | **Run once, after** the V2.4.0 DACPAC (needs `StockOrder.IsSelfProduced`). Converts every paid stock order with `TotalCost = 0.01` (the old workaround for self-produced stock) to a self-produced order: clears the supplier, soft-deletes the £0.01 purchase journal, sets `UnitCost = 0` on its batches and every batch moved from them, and re-costs the sale / write-off journals that consumed them. Sale journals are found through `StockSaleDetail.TransactionDetailId`; write-off, promotional and personal-use journals have no link and are matched on date, description, accounts and amount — any it cannot match uniquely are listed and left for manual correction. Dry run by default (`@DryRun = 1` rolls back); prints the stock reconciliation before and after. |
 
 `Scripts/Report-sql.sql` is an ad-hoc query file, not a release script.
 
