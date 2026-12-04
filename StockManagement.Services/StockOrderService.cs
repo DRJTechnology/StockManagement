@@ -43,6 +43,11 @@ namespace StockManagement.Services
             return await stockOrderRepository.MarkStockReceivedAsync(currentUserId, stockOrderId);
         }
 
+        public async Task<bool> AddSelfProducedStockAsync(int currentUserId, int stockOrderId)
+        {
+            return await stockOrderRepository.AddSelfProducedStockAsync(currentUserId, stockOrderId);
+        }
+
         public async Task<bool> UpdateAsync(int currentUserId, StockOrderEditModel StockOrder)
         {
             var dto = mapper.Map<StockOrderDto>(StockOrder);

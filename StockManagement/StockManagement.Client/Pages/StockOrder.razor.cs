@@ -34,6 +34,7 @@ public partial class StockOrderBase : ComponentBase
     protected bool ShowDeleteDetailConfirm { get; set; } = false;
 
     protected bool ShowReceiveStockConfirm { get; set; } = false;
+    protected bool ShowAddSelfProducedConfirm { get; set; } = false;
     protected string SelectedItemName { get; set; } = string.Empty;
 
     protected bool IsLoading { get; set; }
@@ -93,7 +94,7 @@ public partial class StockOrderBase : ComponentBase
         if (StockOrderId == 0)
         {
             var localNow = await JavascriptMethodsService.GetLocalDateTimeAsync();
-            EditStockOrder = new StockOrderResponseModel() { Date = localNow, ContactId = 0, DetailList = new List<StockOrderDetailResponseModel>() };
+            EditStockOrder = new StockOrderResponseModel() { Date = localNow, ContactId = null, DetailList = new List<StockOrderDetailResponseModel>() };
         }
         else
         {
@@ -112,8 +113,14 @@ public partial class StockOrderBase : ComponentBase
     {
         editContext = new EditContext(EditStockOrder);
         IsFormValid = editContext.Validate();
-        editContext.OnFieldChanged += (_, __) =>
+        editContext.OnFieldChanged += (_, e) =>
         {
+            // Self-produced stock has no supplier
+            if (e.FieldIdentifier.FieldName == nameof(StockOrderEditModel.IsSelfProduced) && EditStockOrder.IsSelfProduced)
+            {
+                EditStockOrder.ContactId = null;
+            }
+
             IsFormValid = editContext.Validate();
             IsDirty = true;
             InvokeAsync(StateHasChanged);
@@ -145,7 +152,7 @@ public partial class StockOrderBase : ComponentBase
             Cost = 0,
             PaymentDate = DateTime.Today,
             Description = description,
-            ContactId = EditStockOrder.ContactId,
+            ContactId = EditStockOrder.ContactId ?? 0,
             StockOrderDetailPayments = EditStockOrder.DetailList
             .Select(detail =>
             {
@@ -198,6 +205,26 @@ public partial class StockOrderBase : ComponentBase
             }
         }
         ShowReceiveStockConfirm = false;
+    }
+
+    protected void AddSelfProducedStock()
+    {
+        ShowAddSelfProducedConfirm = true;
+    }
+
+    protected async Task HandleAddSelfProducedStock(bool confirmed)
+    {
+        if (confirmed)
+        {
+            var response = await StockOrderService.AddSelfProducedStock(EditStockOrder.Id);
+            if (response)
+            {
+                EditStockOrder.TotalCost = 0;
+                EditStockOrder.PaymentRecorded = true;
+                EditStockOrder.StockReceiptRecorded = true;
+            }
+        }
+        ShowAddSelfProducedConfirm = false;
     }
 
     protected void CancelDetailEdit()

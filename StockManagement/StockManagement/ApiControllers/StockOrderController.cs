@@ -174,5 +174,29 @@ namespace StockManagement.ApiControllers
             }
         }
 
+        [HttpPost("AddSelfProducedStock")]
+        public async Task<ApiResponse> AddSelfProducedStock([FromBody] int stockOrderId)
+        {
+            try
+            {
+                var appUser = await userAccessor.GetRequiredUserAsync(HttpContext);
+                var success = await stockOrderService.AddSelfProducedStockAsync(appUser.Id, stockOrderId);
+
+                return new ApiResponse()
+                {
+                    Success = success,
+                };
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, $"{nameof(StockOrderController)}: AddSelfProducedStock");
+                return new ApiResponse()
+                {
+                    Success = false,
+                    ErrorMessage = ex.Message,
+                };
+            }
+        }
+
     }
 }

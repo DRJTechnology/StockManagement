@@ -6,5 +6,6 @@ namespace StockManagement.Client.Interfaces
     {
         Task<bool> CreateStockOrderPayments(StockOrderPaymentsCreateModel stockOrderDetailPayments);
         Task<bool> MarkStockReceived(int stockOrderId);
+        Task<bool> AddSelfProducedStock(int stockOrderId);
     }
 }

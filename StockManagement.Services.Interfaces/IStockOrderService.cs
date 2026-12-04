@@ -10,6 +10,7 @@ namespace StockManagement.Services.Interfaces
         Task<List<StockOrderResponseModel>> GetAllAsync();
         Task<StockOrderResponseModel> GetByIdAsync(int StockOrderId);
         Task<bool> MarkStockReceivedAsync(int currentUserId, int stockOrderId);
+        Task<bool> AddSelfProducedStockAsync(int currentUserId, int stockOrderId);
         Task<bool> UpdateAsync(int currentUserId, StockOrderEditModel StockOrder);
     }
 }
