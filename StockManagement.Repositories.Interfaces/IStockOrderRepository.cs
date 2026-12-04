@@ -12,5 +12,6 @@ namespace StockManagement.Repositories.Interfaces
         Task<StockOrderDto> GetByIdAsync(int StockOrderId);
         Task<bool> CreateStockOrderPayments(int currentUserId, StockOrderPaymentsCreateModel stockOrderDetailPayments);
         Task<bool> MarkStockReceivedAsync(int currentUserId, int stockOrderId);
+        Task<bool> AddSelfProducedStockAsync(int currentUserId, int stockOrderId);
     }
 }

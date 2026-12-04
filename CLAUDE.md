@@ -77,11 +77,26 @@ Feature branches are merged into `development` by pull request; `development` is
 
 Production deploy is a manual PowerShell flow, not CI. `.github/workflows/` is empty. `PowerShell/DeployStockManagement.ps1` builds the Docker image, saves it to a tar, `scp`s it to a home server, and runs `docker compose up -d` over SSH.
 
-**Every release must bump the `"Version"` field in
-[`StockManagement/StockManagement/appsettings.json`](StockManagement/StockManagement/appsettings.json).**
-Nothing derives or checks it automatically, so it is easy to forget — and it is the only thing that
-tells you which build is actually running, since the client renders it as "Client Version: x.y.z" in
-the page header. Bump it as part of the release, before building the image.
+**Every release must bump the application version** (see *Application version* below), before
+building the image.
+
+## Application version
+
+The application version is the top-level `"Version"` key in
+[`StockManagement/StockManagement/appsettings.json`](StockManagement/StockManagement/appsettings.json)
+— an `x.y.z` semantic version, bumped **by hand** as part of each release. It is read as
+`Configuration["Version"]` by `MainLayout.razor` and `MainLayoutClient.razor` and shown in the
+header bar as "Client Version: x.y.z"; it is the only way to tell which build is actually running.
+
+It is deliberately **not** derived from `AssemblyVersion`: the `.csproj` files carry no `<Version>`,
+so `appsettings.json` is the only source of truth. Don't add a `<Version>` to a project file or
+compute the version at build time. Release scripts go in a `StockManagement.Database/Scripts/V<x.y.z>/`
+folder named after the version they ship in.
+
+**At the end of every change, confirm the new application version with the user.** State the
+current version, propose the next one — patch (`z`) for a fix, minor (`y`) for a feature, major
+(`x`) for a breaking change — and ask the user to confirm it before bumping `"Version"`. If the
+branch already bumped it, say so and ask whether that version still fits.
 
 ## Documentation
 

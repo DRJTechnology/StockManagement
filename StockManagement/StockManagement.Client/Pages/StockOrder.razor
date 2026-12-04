@@ -23,6 +23,11 @@ else
                         Message="Are you sure you want to make the stock available in the stock room?"
                         ConfirmationResult="HandleReceiveStock" />
 
+    <ConfirmDialogModal Show="@ShowAddSelfProducedConfirm"
+                        Title="Confirmation"
+                        Message="Add these self-produced items to the stock room at nil cost? This cannot be undone."
+                        ConfirmationResult="HandleAddSelfProducedStock" />
+
 
     <div class="row">
         <div class="col-md-6">
@@ -33,19 +38,26 @@ else
                     <label>Date:</label>
                     <InputDate class="form-control" @bind-Value="EditStockOrder.Date" />
                 </div>
-                <div class="mb-2">
-                    <label>Supplier:</label>
-                    <InputSelect class="form-control" @bind-Value="EditStockOrder.ContactId">
-                        <option value="0">-- Select Supplier --</option>
-                        @if (Lookups?.SupplierList != null)
-                        {
-                            foreach (var supplier in Lookups.SupplierList)
-                            {
-                                <option value="@supplier.Id">@supplier.Name</option>
-                            }
-                        }
-                    </InputSelect>
+                <div class="form-check mb-2">
+                    <InputCheckbox id="isSelfProduced" class="form-check-input" @bind-Value="EditStockOrder.IsSelfProduced" disabled="@EditStockOrder.PaymentRecorded" />
+                    <label class="form-check-label" for="isSelfProduced">Self-produced (no cost)</label>
                 </div>
+                @if (!EditStockOrder.IsSelfProduced)
+                {
+                    <div class="mb-2">
+                        <label>Supplier:</label>
+                        <InputSelect class="form-control" @bind-Value="EditStockOrder.ContactId">
+                            <option value="">-- Select Supplier --</option>
+                            @if (Lookups?.SupplierList != null)
+                            {
+                                foreach (var supplier in Lookups.SupplierList)
+                                {
+                                    <option value="@supplier.Id">@supplier.Name</option>
+                                }
+                            }
+                        </InputSelect>
+                    </div>
+                }
                 <div class="d-flex justify-content-end">
                     <button class="btn btn-success" type="submit" disabled="@( !IsFormValid || !IsDirty )">Save</button>
                     @if (EditStockOrder.Id > 0)
@@ -58,6 +70,8 @@ else
         <div class="col-md-6 d-none d-md-block border rounded p-2">
             <p>Products saved with a stock order will be moved into stock.</p>
             <p>Corresponding 'Activity' records will be created.</p>
+            <p>Tick 'Self-produced' for stock made from consumables the business has already paid for
+               (e.g. prints). It needs no supplier or payment and is added to stock at nil cost.</p>
         </div>
     </div>
 
@@ -66,16 +80,31 @@ else
         <div class="row">
             <div class="col d-flex justify-content-between pt-2">
                 <button class="btn btn-primary mb-2" @onclick="ShowAddDetailForm" disabled="@( IsDirty || EditStockOrder.PaymentRecorded || EditStockOrder.StockReceiptRecorded )">Add Product</button>
-                @if (EditStockOrder.PaymentRecorded)
+                @if (EditStockOrder.IsSelfProduced)
                 {
-                    <div class="my-auto mx-2">
-                        Cost: @EditStockOrder.TotalCost.ToString("C")
+                    @if (EditStockOrder.StockReceiptRecorded)
+                    {
+                        <div class="my-auto mx-2">
+                            Added to stock at nil cost
+                        </div>
+                    }
+                    <div>
+                        <button class="btn btn-primary mb-2" @onclick="AddSelfProducedStock" disabled="@( IsDirty || EditStockOrder.PaymentRecorded || !EditStockOrder.DetailList.Any() )">Add to Stock</button>
                     </div>
                 }
-                <div>
-                    <button class="btn btn-primary mb-2" @onclick="RecordPayment" disabled="@( IsDirty || EditStockOrder.PaymentRecorded )">Record Payment</button>
-                    <button class="btn btn-primary mb-2" @onclick="ReceiveStock" disabled="@( IsDirty || !EditStockOrder.PaymentRecorded || EditStockOrder.StockReceiptRecorded )">Receive Stock</button>
-                </div>
+                else
+                {
+                    @if (EditStockOrder.PaymentRecorded)
+                    {
+                        <div class="my-auto mx-2">
+                            Cost: @EditStockOrder.TotalCost.ToString("C")
+                        </div>
+                    }
+                    <div>
+                        <button class="btn btn-primary mb-2" @onclick="RecordPayment" disabled="@( IsDirty || EditStockOrder.PaymentRecorded )">Record Payment</button>
+                        <button class="btn btn-primary mb-2" @onclick="ReceiveStock" disabled="@( IsDirty || !EditStockOrder.PaymentRecorded || EditStockOrder.StockReceiptRecorded )">Receive Stock</button>
+                    </div>
+                }
             </div>
         </div>
 

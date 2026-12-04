@@ -110,8 +110,10 @@ location / product type / product:
 | `MarketValue` | Σ `Quantity × ProductType.DefaultSalePrice` |
 
 `MarketValue` exists so the accountant can apply *lower of cost and net realisable value*, and so
-that nil-cost items are visible: self-produced originals carry no purchase cost (the materials were
-expensed as they were bought), so their cost value is nil while their market value is not. The
+that nil-cost items are visible: self-produced stock (originals and prints, added through a
+self-produced stock order — see [StockOrders](StockOrders.md#3-self-produced-nil-cost-stock))
+carries no purchase cost (the materials were expensed as they were bought), so its cost value is
+nil while its market value is not. The
 Blazor page surfaces those separately as `NilCostQuantity` / `NilCostMarketValue`.
 
 Optional filters `@LocationId`, `@ProductTypeId` and `@ProductId` all take `0` to mean *all*.

@@ -35,6 +35,11 @@ namespace StockManagement.ClientDataServices
             throw new NotImplementedException();
         }
 
+        public Task<bool> AddSelfProducedStock(int stockOrderId)
+        {
+            throw new NotImplementedException();
+        }
+
         public Task<bool> UpdateAsync(StockOrderEditModel entity)
         {
             throw new NotImplementedException();

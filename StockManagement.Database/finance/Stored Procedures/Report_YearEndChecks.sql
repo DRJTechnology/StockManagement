@@ -71,10 +71,10 @@ BEGIN
         UNION ALL
         -- Paid for stock not yet received at the year end
         SELECT 'Stock paid for but not received at period end', 'Review',
-               'Order ' + CAST(so.Id AS NVARCHAR(20)) + ' - ' + c.[Name],
+               'Order ' + CAST(so.Id AS NVARCHAR(20)) + ' - ' + ISNULL(c.[Name], 'Self-produced'),
                CAST(so.[Date] AS DATE), NULL, so.TotalCost
         FROM dbo.StockOrder so
-        INNER JOIN dbo.Contact c ON so.ContactId = c.Id
+        LEFT OUTER JOIN dbo.Contact c ON so.ContactId = c.Id
         WHERE so.Deleted = 0 AND so.PaymentRecorded = 1 AND so.StockReceiptRecorded = 0
           AND so.[Date] < @ToExclusive
     ) x

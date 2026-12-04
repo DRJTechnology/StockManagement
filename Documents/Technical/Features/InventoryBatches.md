@@ -66,6 +66,7 @@ rebuilt from the movement history; see [StockValuation](StockValuation.md).
 |---|---|---|
 | Stock order payment recorded | `dbo.StockOrder_CreateStockOrderPayments` | New **Pending** batch per line at location 1, `UnitCost` = line unit price, `PurchaseDate` = payment date; linked to the line's action-1 activity |
 | Stock order received | `dbo.StockOrder_ActivateStock` | That order's Pending batches → **Active** |
+| Self-produced stock added | `dbo.StockOrder_AddSelfProducedStock` | New **Active** batch per line at location 1, `UnitCost = 0`, `PurchaseDate` = order date; linked to the line's action-1 activity. No journal. |
 | Delivery note completed | `dbo.DeliveryNote_Update` | Move per line, stock room → venue |
 | Manual move / return | `dbo.Activity_Create` (2, 3) | Move |
 | Manual write-off / promo / personal use | `dbo.Activity_Create` (4, 6, 7, 8) | Reduce + journal |
@@ -106,7 +107,15 @@ cost of a confirmed sale alongside its price.
 
 ## 4. Self-produced stock
 
-Originals made by the owner are added to stock with no purchase cost, so their batches carry a
-`UnitCost` of zero (the materials were expensed as they were bought). They therefore contribute
-nothing to cost of sales or to stock at cost — but they do have a *market value* in the stock
-valuation, which surfaces them separately as nil-cost stock.
+Stock made by the business from consumables it has already bought — originals, and prints made
+with the printer, ink and paper — is added through a **self-produced stock order**
+([StockOrders §3](StockOrders.md#3-self-produced-nil-cost-stock)). Its batches are created
+**Active** straight away with a `UnitCost` of zero and no journal (the materials were expensed as
+they were bought), skipping the Pending state. They therefore contribute nothing to cost of sales
+or to stock at cost — FIFO consumes them at £0, so the sale / write-off journal for them is £0 —
+but they do have a *market value* in the stock valuation, which surfaces them separately as
+nil-cost stock.
+
+Zero-cost batches also exist from the V2.0.0 migration, and from the £0.01 orders converted by the
+V2.4.0 release script (which zeroed those batches and every batch moved from them, identified by
+`OriginalInventoryBatchId`).

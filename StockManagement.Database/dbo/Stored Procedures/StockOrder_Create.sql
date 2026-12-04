@@ -1,14 +1,17 @@
 ﻿-- =========================================================
 -- Author:		Dave Brown
 -- Create date: 08 Jul 2025
--- Description:	Get Stock Orders
+-- Description:	Create Stock Order
+-- =========================================================
+-- 03 Dec 2026 - Dave Brown - IsSelfProduced added; ContactId is NULL for self-produced stock
 -- =========================================================
 CREATE PROCEDURE [dbo].[StockOrder_Create]
 (
 	@Success bit output,
 	@Id int output,
 	@Date datetime,
-	@ContactId int,
+	@ContactId int = NULL,
+	@IsSelfProduced bit = 0,
 	@Deleted bit,
 	@CurrentUserId int
 )
@@ -21,8 +24,12 @@ BEGIN
 	DECLARE @UpdateDate DATETIME
 	SET @UpdateDate = GetDate()
 
-	INSERT INTO dbo.[StockOrder] ([Date],[ContactId],[Deleted],[AmendUserID],[AmendDate])
-	VALUES (@Date, @ContactId, @Deleted, @CurrentUserId, @UpdateDate)
+	-- Self-produced stock has no supplier
+	IF @IsSelfProduced = 1
+		SET @ContactId = NULL
+
+	INSERT INTO dbo.[StockOrder] ([Date],[ContactId],[IsSelfProduced],[Deleted],[AmendUserID],[AmendDate])
+	VALUES (@Date, @ContactId, @IsSelfProduced, @Deleted, @CurrentUserId, @UpdateDate)
 
 	SELECT @Id = SCOPE_IDENTITY()
 
