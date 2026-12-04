@@ -124,6 +124,11 @@ took (`<BackupPath>/<db>-<env>-v<version>-<timestamp>.bak`) if needed.
 
 - **Windows PowerShell 5.1**: keep the scripts ASCII (5.1 reads BOM-less files as ANSI) and avoid
   double quotes in commands sent over SSH (5.1 mangles them when calling native programs).
+- **Interactive SSH from a function whose result is used** (`if (Test-ServerRegistryLogin ...)`)
+  must not use `& ssh`: PowerShell captures the function's output, so it redirects ssh's stdout
+  and the remote `sudo` prompt never appears — the release looks hung. `Test-ServerRegistryLogin`
+  runs ssh with `Start-Process -NoNewWindow` instead, which gives it the console. `Invoke-Ssh` is
+  safe because it is only called as a statement.
 - `Test-DatabaseUpdates.ps1` returns `$true`/`$false`; the release script uses the last value of
   its output, so anything else it writes must go to the host (`Write-Host`, `Out-Host`).
 - Manual scripts (`-- Release-Mode: Manual`, e.g. V2.4.0, which dry-runs by default) are never run
