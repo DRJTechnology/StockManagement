@@ -363,3 +363,8 @@ MigrationBackup/
 FodyWeavers.xsd
 /StockManagement/StockManagement/appsettings.Development.json
 /.claude/launch.json
+
+# Release tooling (PowerShell/Release-StockManagement.ps1)
+deploy-logs/
+PowerShell/release.config.json
+

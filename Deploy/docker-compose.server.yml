@@ -1,0 +1,49 @@
+# Reference docker-compose.yml for the Test and Production servers.
+#
+#   Test:        192.168.1.91  /opt/stockmanagement/docker-compose.yml
+#   Production:  10.8.0.1      /srv/docker/web/stockcontrol/docker-compose.yml   (VPN)
+#
+# What matters for PowerShell/Release-StockManagement.ps1 is the app service's image line:
+#
+#   image: ghcr.io/drjtechnology/stockmanagement:${APP_VERSION:-latest}
+#
+# The release script writes APP_VERSION=<x.y.z> into the .env file next to this file, then runs
+# `docker compose pull <AppServiceName>` and `docker compose up -d`. The service name must match
+# AppServiceName in PowerShell/release.config.json. Keep each server's own ports, volumes and
+# connection string - only the image line (and removing any `build:` section) has to change.
+# Do not keep passwords in this file: put them in .env as well (see the variables below).
+
+networks:
+  stockmanagement:
+
+services:
+  sql-stockmanagement:
+    container_name: stockmanagement-db
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    ports:
+      - 8002:1433
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${SQL_SA_PASSWORD}
+    networks:
+      - stockmanagement
+    volumes:
+      - ./sql-data:/var/opt/mssql/data
+      - ./sql-logs:/var/opt/mssql/log
+      - ./sql-secrets:/var/opt/mssql/secrets
+      - ./sql-backups:/var/backups        # BackupPath in release.config.json = /var/backups
+
+  stockmanagement:
+    container_name: stockmanagement-website
+    image: ghcr.io/drjtechnology/stockmanagement:${APP_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - 8001:80
+    depends_on:
+      - sql-stockmanagement
+    environment:
+      - ASPNETCORE_HTTP_PORTS=80
+      - ConnectionStrings__DefaultConnection=Server=sql-stockmanagement;User=sa;Password=${SQL_SA_PASSWORD};Database=StockManagement;Encrypt=False;
+    networks:
+      - stockmanagement

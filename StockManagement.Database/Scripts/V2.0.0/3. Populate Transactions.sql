@@ -1,4 +1,5 @@
-﻿
+﻿-- Release-Stage: Post
+
 DECLARE @Success BIT, @Id INT, @TransactionId INT
 EXEC [finance].[Transaction_CreateExpenseIncome] @Success = @Success OUTPUT,@Id = @Id OUTPUT,@TransactionId = @Id OUTPUT,@TransactionTypeId = 2,@AccountId = 6,@Date = N'14 Apr 2025',@Description = N'Greeting Cards',@Amount = 31.55,@ContactId = 1,@CurrentUserId = 1
 EXEC [finance].[Transaction_CreateExpenseIncome] @Success = @Success OUTPUT,@Id = @Id OUTPUT,@TransactionId = @Id OUTPUT,@TransactionTypeId = 3,@AccountId = 111,@Date = N'21 Apr 2025',@Description = N'Skincare sales',@Amount = 9.34,@ContactId = 3,@CurrentUserId = 1

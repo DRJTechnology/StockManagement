@@ -75,10 +75,18 @@ Feature branches are merged into `development` by pull request; `development` is
 
 ## Deployment
 
-Production deploy is a manual PowerShell flow, not CI. `.github/workflows/` is empty. `PowerShell/DeployStockManagement.ps1` builds the Docker image, saves it to a tar, `scp`s it to a home server, and runs `docker compose up -d` over SSH.
+Releases are run by hand from a PC with PowerShell, not CI. `.github/workflows/` is empty.
+`PowerShell/Release-StockManagement.ps1 -Environment Test|Production` checks the target database
+(`Test-DatabaseUpdates.ps1`: DACPAC drift + release scripts not in `dbo.ReleaseScriptLog`) and
+offers to apply updates, builds and pushes the image to GitHub Packages
+(`ghcr.io/drjtechnology/stockmanagement:<Version>`), and has the server pull it and restart. Test is
+`192.168.1.91`; Production is `10.8.0.1` and needs the VPN. Production never rebuilds: it promotes
+the image already released to Test. Details: `Documents/Technical/Release.md`.
 
 **Every release must bump the application version** (see *Application version* below), before
-building the image.
+building the image. The release script refuses to push a version that already exists in GitHub
+Packages. Every new release script needs a `-- Release-Stage: Pre|Post` header (see
+`Documents/Technical/Database/Overview.md`).
 
 ## Application version
 

@@ -1,4 +1,5 @@
-﻿-- If the [dbo].[ProductProductType] tableexists, drop it
+﻿-- Release-Stage: Pre
+-- If the [dbo].[ProductProductType] tableexists, drop it
 IF OBJECT_ID('dbo.ProductProductType', 'U') IS NOT NULL
 BEGIN
     DROP TABLE [dbo].[ProductProductType];
