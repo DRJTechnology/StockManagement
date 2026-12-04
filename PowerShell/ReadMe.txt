@@ -15,6 +15,10 @@ Release (bump "Version" in StockManagement\StockManagement\appsettings.json firs
 	.\Release-StockManagement.ps1 -Environment Test
 	.\Release-StockManagement.ps1 -Environment Production      (connect the VPN first)
 
+Retry a deploy whose image was already pushed (no rebuild):
+
+	.\Release-StockManagement.ps1 -Environment Test -DeployOnly
+
 Database only:
 
 	.\Test-DatabaseUpdates.ps1 -Environment Test -ReportOnly
