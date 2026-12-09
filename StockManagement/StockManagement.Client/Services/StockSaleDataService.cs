@@ -70,6 +70,35 @@ namespace StockManagement.Client.Services
             }
         }
 
+        public async Task<int> CreateEventSaleAsync(EventSaleEditModel eventSale)
+        {
+            try
+            {
+                var response = await httpClient.PostAsJsonAsync<EventSaleEditModel>($"api/{ApiControllerName}/CreateEventSale", eventSale, ApiJson.Options);
+                if (response == null || !response.IsSuccessStatusCode)
+                {
+                    throw new Exception($"Failed to save event sale: HTTP {response?.StatusCode}");
+                }
+
+                var returnValue = await response.Content.ReadFromJsonAsync<ApiResponse>();
+
+                if (returnValue == null || !returnValue.Success)
+                {
+                    var errorMessage = !string.IsNullOrEmpty(returnValue?.ErrorMessage)
+                        ? returnValue.ErrorMessage
+                        : "Failed to save event sale";
+                    throw new Exception(errorMessage);
+                }
+
+                return returnValue.CreatedId;
+            }
+            catch (Exception ex)
+            {
+                await ErrorService.NotifyErrorAsync(ex.Message);
+                throw;
+            }
+        }
+
         public async Task<bool> ResetAsync(int stockSaleId)
         {
             try

@@ -24,6 +24,11 @@ namespace StockManagement.Services
             return await stockSaleRepository.CreateAsync(currentUserId, dto);
         }
 
+        public async Task<int> CreateEventSaleAsync(int currentUserId, EventSaleEditModel eventSale)
+        {
+            return await stockSaleRepository.CreateEventSaleAsync(currentUserId, eventSale);
+        }
+
         public async Task<bool> DeleteAsync(int currentUserId, int stockSaleId)
         {
             return await stockSaleRepository.DeleteAsync(currentUserId, stockSaleId);

@@ -125,6 +125,31 @@ namespace StockManagement.ApiControllers
                 };
             }
         }
+        [HttpPost("CreateEventSale")]
+        public async Task<ApiResponse> CreateEventSale(EventSaleEditModel eventSale)
+        {
+            try
+            {
+                var appUser = await userAccessor.GetRequiredUserAsync(HttpContext);
+                var newId = await stockSaleService.CreateEventSaleAsync(appUser.Id, eventSale);
+
+                return new ApiResponse()
+                {
+                    Success = newId > 0,
+                    CreatedId = newId,
+                };
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, $"{nameof(StockSaleController)}: CreateEventSale");
+                return new ApiResponse()
+                {
+                    Success = false,
+                    ErrorMessage = "The sale could not be saved. Check there is enough stock in the Stock Room for every item.",
+                };
+            }
+        }
+
         [HttpPost("ConfirmStockSale")]
         public async Task<ApiResponse> ConfirmStockSale(StockSaleConfirmationModel stockSaleConfirmation)
         {

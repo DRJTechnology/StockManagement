@@ -136,7 +136,7 @@ activity rows remain authoritative. Summing `SignedQty` across all dates reprodu
 | Type | Columns | Used by |
 |---|---|---|
 | `finance.StockPaymentTableType` | `UnitPrice`, `StockOrderDetailId`, `ProductId`, `ProductTypeId`, `Quantity` | `dbo.StockOrder_CreateStockOrderPayments` |
-| `finance.StockSaleConfirmTableType` | `UnitPrice`, `StockSaleDetailId`, `ProductId`, `ProductTypeId`, `Quantity` | `dbo.StockSale_ConfirmSale` |
+| `finance.StockSaleConfirmTableType` | `UnitPrice`, `StockSaleDetailId`, `ProductId`, `ProductTypeId`, `Quantity` | `dbo.StockSale_ConfirmSale`, `dbo.StockSale_CreateEventSale` (ignores `StockSaleDetailId`) |
 
 ---
 

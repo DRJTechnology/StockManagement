@@ -20,6 +20,11 @@ namespace StockManagement.ClientDataServices
             throw new NotImplementedException();
         }
 
+        public Task<int> CreateEventSaleAsync(EventSaleEditModel eventSale)
+        {
+            throw new NotImplementedException();
+        }
+
         public Task<bool> DeleteAsync(int entityId)
         {
             throw new NotImplementedException();

@@ -64,6 +64,42 @@ namespace StockManagement.Repositories
                 }
         }
 
+        public async Task<int> CreateEventSaleAsync(int currentUserId, EventSaleEditModel eventSale)
+        {
+                var recordList = new DataTable();
+                recordList.Columns.Add("UnitPrice", typeof(decimal));
+                recordList.Columns.Add("StockSaleDetailId", typeof(int));
+                recordList.Columns.Add("ProductId", typeof(int));
+                recordList.Columns.Add("ProductTypeId", typeof(int));
+                recordList.Columns.Add("Quantity", typeof(int));
+
+                foreach (var line in eventSale.Lines)
+                {
+                    recordList.Rows.Add(line.UnitPrice, 0, line.ProductId, line.ProductTypeId, line.Quantity);
+                }
+
+                var parameters = new DynamicParameters();
+                parameters.Add("@Success", dbType: DbType.Boolean, direction: ParameterDirection.Output);
+                parameters.Add("@Id", dbType: DbType.Int32, direction: ParameterDirection.Output);
+                parameters.Add("@Date", eventSale.Date.Date, DbType.Date);
+                parameters.Add("@ContactId", eventSale.ContactId);
+                parameters.Add("@TotalPrice", eventSale.TotalPrice);
+                parameters.Add("@Description", eventSale.Description);
+                parameters.Add("@Lines", recordList.AsTableValuedParameter("[finance].[StockSaleConfirmTableType]"));
+                parameters.Add("@CurrentUserId", currentUserId);
+
+                await dbConnection.ExecuteAsync("dbo.StockSale_CreateEventSale", parameters, commandType: CommandType.StoredProcedure);
+
+                if (parameters.Get<bool>("@Success"))
+                {
+                    return parameters.Get<int>("@Id");
+                }
+                else
+                {
+                    throw new UnauthorizedAccessException("Failed to create event sale");
+                }
+        }
+
         public async Task<int> CreateAsync(int currentUserId, StockSaleDto stockSaleDto)
         {
                 var parameters = new DynamicParameters();
