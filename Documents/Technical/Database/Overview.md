@@ -150,16 +150,16 @@ identity-generated, and must exist with exactly these ids.
 
 | Row | Meaning | Referenced by |
 |---|---|---|
-| `dbo.Location.Id = 1` | **The stock room** — where purchased stock arrives and from which deliveries go out | `StockOrderDetail_Create`, `StockOrder_CreateStockOrderPayments`, `Activity_Create`, `DeliveryNote_Update`, `vw_InventoryBatchMovement`, `Report_Stock` |
+| `dbo.Location.Id = 1` | **The stock room** — where purchased stock arrives and from which deliveries go out | `StockOrderDetail_Create`, `StockOrder_CreateStockOrderPayments`, `Activity_Create`, `DeliveryNote_Update`, `StockSale_CreateEventSale`, `vw_InventoryBatchMovement`, `Report_Stock`; `LocationIds.StockRoom` (client) |
 | `dbo.ProductType.Id = 2` | Cards — shown with zero quantity in the stock room on the Stock Report | `Report_Stock` |
 | `finance.Account.Id = 3` | Owner's Capital/Investment (Equity) | `Transaction_CreateExpenseIncome` (contra for expenses), `TransactionDetail_LoadFiltered` (`@AccountId = -1`), owner's account report |
 | `finance.Account.Id = 4` | Owner's Drawings (Equity) | `Transaction_CreateExpenseIncome` (contra for income), `Activity_Create` (personal use), stock reconciliation |
 | `finance.Account.Id = 6` | Inventory (Asset) | Stock purchases, COGS, write-offs, cash-basis exclusion test, stock reconciliation |
 | `finance.Account.Id = 7` | Inventory Rounding Differences (Expense) | Seeded; for FIFO rounding |
 | `finance.Account.Id = 8` | Advertising & Promotion (Expense) | `Activity_Create` (promotional use) |
-| `finance.Account.Id = 9` | Cost of Goods Sold (Expense) | `StockSale_ConfirmSale`, P&L Cost of Sales section |
+| `finance.Account.Id = 9` | Cost of Goods Sold (Expense) | `StockSale_ConfirmSale`, `StockSale_CreateEventSale`, P&L Cost of Sales section |
 | `finance.Account.Id = 10` | Inventory Shrinkage (Expense) | `Activity_Create` (delete / damaged) |
-| `finance.Account.Id = 110` | Sales – Art (Revenue) | `StockSale_ConfirmPayment` — **every sale payment is credited here** |
+| `finance.Account.Id = 110` | Sales – Art (Revenue) | `StockSale_ConfirmPayment`, `StockSale_CreateEventSale` — **every sale payment is credited here** |
 
 The seed for the finance lookups and the initial chart of accounts is
 `Scripts/V2.0.0/1. PopulateFinanceTables.sql` (accounts 1–10 and 110–116, using

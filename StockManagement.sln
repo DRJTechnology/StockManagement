@@ -60,6 +60,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Features", "Features", "{4B
 		Documents\Technical\Features\StockAndSalesReports.md = Documents\Technical\Features\StockAndSalesReports.md
 		Documents\Technical\Features\StockOrders.md = Documents\Technical\Features\StockOrders.md
 		Documents\Technical\Features\StockSales.md = Documents\Technical\Features\StockSales.md
+		Documents\Technical\Features\EventSales.md = Documents\Technical\Features\EventSales.md
 		Documents\Technical\Features\StockValuation.md = Documents\Technical\Features\StockValuation.md
 	EndProjectSection
 EndProject
