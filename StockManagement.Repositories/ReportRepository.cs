@@ -54,6 +54,17 @@ namespace StockManagement.Repositories
             return reportItemList.ToList();
         }
 
+        public async Task<List<ContactExpenseDto>> GetContactExpensesAsync(int contactId, DateTime fromDate, DateTime toDate)
+        {
+            var parameters = new DynamicParameters();
+            parameters.Add("@ContactId", contactId);
+            AddDate(parameters, "@FromDate", fromDate);
+            AddDate(parameters, "@ToDate", toDate);
+
+            var reportItemList = await dbConnection.QueryAsync<ContactExpenseDto>("[finance].[Report_ContactExpenses]", parameters, commandType: CommandType.StoredProcedure);
+            return reportItemList.ToList();
+        }
+
         public async Task<List<BalanceSheetDto>> GetBalanceSheetReportAsync(DateTime fromDate, DateTime toDate, AccountingBasis basis)
         {
             var parameters = new DynamicParameters();

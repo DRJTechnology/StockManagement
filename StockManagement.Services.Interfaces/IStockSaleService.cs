@@ -7,6 +7,7 @@ namespace StockManagement.Services.Interfaces
         Task<bool> ConfirmStockSaleAsync(int currentUserId, StockSaleConfirmationModel stockSaleConfirmation);
         Task<bool> ConfirmStockSalePaymentAsync(int currentUserId, StockSaleConfirmPaymentModel stockSaleConfirmPaymentModel);
         Task<int> CreateAsync(int currentUserId, StockSaleEditModel stockSale);
+        Task<int> CreateEventSaleAsync(int currentUserId, EventSaleEditModel eventSale);
         Task<bool> DeleteAsync(int currentUserId, int stockSaleId);
         Task<List<StockSaleResponseModel>> GetAllAsync();
         Task<StockSaleResponseModel> GetByIdAsync(int stockSaleId);

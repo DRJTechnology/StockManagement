@@ -42,6 +42,9 @@ namespace StockManagement.Client.Services
         public Task<List<SalesInsightItemDto>> GetSalesInsightsAsync(int locationId, int customerId, int productTypeId, int productId, DateTime fromDate, DateTime toDate)
             => GetAsync<List<SalesInsightItemDto>>($"salesinsights?locationId={locationId}&customerId={customerId}&productTypeId={productTypeId}&productId={productId}&fromDate={Iso(fromDate)}&toDate={Iso(toDate)}");
 
+        public Task<List<ContactExpenseDto>> GetContactExpensesAsync(int contactId, DateTime fromDate, DateTime toDate)
+            => GetAsync<List<ContactExpenseDto>>($"contactexpenses?contactId={contactId}&fromDate={Iso(fromDate)}&toDate={Iso(toDate)}");
+
         public Task<List<StockReportItemDto>> GetStockReportAsync(int locationId, int productTypeId, int productId)
             => GetAsync<List<StockReportItemDto>>($"stock?locationId={locationId}&productTypeId={productTypeId}&productId={productId}");
 

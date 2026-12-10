@@ -22,7 +22,7 @@ ContactType ─< Contact ─< Location ─< DeliveryNote ─< DeliveryNoteDetail
                                             └─▶ finance.InventoryBatch      │
                                                                             ▼
 Action ─< Activity >── Product, ProductType, Location;  optional FK to one detail row above
-Setting, ErrorLog (stand-alone)
+Setting, ErrorLog, ReleaseScriptLog (stand-alone)
 ```
 
 `Activity` is the hub: every stock movement is an activity, and each document detail row
@@ -135,7 +135,9 @@ creates an `Action 5` activity at the sale location. See [StockSales](../Feature
 
 ---
 
-## 5. `dbo.ErrorLog`
+## 5. `dbo.ErrorLog` and `dbo.ReleaseScriptLog`
+
+### `dbo.ErrorLog`
 
 `ErrorDate`, `LogLevel`, `Location` (file:line), `StackTrace`, `ProcedureName`, `ErrorNumber`,
 `ErrorSeverity`, `ErrorState`, `ErrorLine`, `ErrorMessage`, `UserId`. Written two ways:
@@ -145,6 +147,19 @@ creates an `Action 5` activity at the sale location. See [StockSales](../Feature
   `StackTrace` columns).
 
 There is no UI over it; query it directly.
+
+### `dbo.ReleaseScriptLog`
+
+One row per one-off release script (`Scripts/V<x.y.z>/*.sql`) applied to this database:
+`Version` (folder name without the `V`), `ScriptName` (file name), `Checksum` (SHA-256 of the file
+when applied), `Baselined` (1 = recorded as already applied without being run), `AppliedDate`,
+`AppliedBy` (`SUSER_SNAME()`). Unique on `(Version, ScriptName)`.
+
+Written and read **only** by [`PowerShell/Test-DatabaseUpdates.ps1`](../../../PowerShell/Test-DatabaseUpdates.ps1),
+with plain SQL — no procedures, repository or UI (a deliberate exception to the
+stored-procedure rule: the application never touches it). The script also creates the table itself
+if it is missing, with the same definition, because Pre-stage scripts run before the DACPAC is
+published. See [Overview.md](Overview.md#4-deployment-and-release-scripts).
 
 ---
 
@@ -204,6 +219,7 @@ There is no UI over it; query it directly.
 | `StockSaleDetail_Update` / `_Delete` | Keep the linked activity in step |
 | `StockSale_ConfirmSale` | Takes `finance.StockSaleConfirmTableType`. Stamps `TotalPrice`, `SaleConfirmed`; per line consumes batches FIFO at the sale location (`InventoryBatch_ReduceQuantity`), posts Dr 9 COGS / Cr 6 Inventory (type 4) dated the sale date, and stores `UnitPrice` and `TransactionDetailId` on the line. Raises if a posting fails. |
 | `StockSale_ConfirmPayment` | Posts `Transaction_CreateExpenseIncome` (type 3, **account 110 Sales – Art** → Cr Sales / Dr 4 Owner's Drawings) for `TotalPrice` dated the payment date; stamps `TransactionId`, `PaymentReceived`. |
+| `StockSale_CreateEventSale` | [Event Sales](../Features/EventSales.md): in one transaction creates a sale at **location 1 (Stock Room)** with its lines (each with `UnitPrice` and an `Action 5` activity), consumes batches FIFO, posts Dr 9 COGS / Cr 6 Inventory per line, then posts the income (type 3, account 110) for `TotalPrice` — all dated `@Date` — and sets `SaleConfirmed`, `PaymentReceived`, `TransactionId`. Takes `finance.StockSaleConfirmTableType` (`StockSaleDetailId` ignored). Rolls everything back on any error, e.g. not enough stock. |
 | `StockSale_ResetSale` | Undoes payment (soft-deletes the income transaction) and/or confirmation (restores batch quantities, soft-deletes COGS journals and `InventoryBatchActivity` rows, zeroes prices). |
 | `StockSale_Delete` | Soft-deletes header, details and activities. The UI only allows it on unconfirmed sales. |
 

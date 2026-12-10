@@ -24,6 +24,10 @@ Either step can be reset.**
 | **Record Payment** | `StockSaleRecordPaymentModal` | `dbo.StockSale_ConfirmPayment` (§3) |
 | **Reset** | Confirm dialog | `dbo.StockSale_ResetSale` (§4) |
 
+Sales made on the [Event Sales](EventSales.md) page skip Draft: `dbo.StockSale_CreateEventSale`
+creates the sale from the Stock Room already confirmed and paid (payment dated the sale date).
+They are otherwise ordinary sales and can be Reset here.
+
 UI rules: lines and *Add Product* are locked once confirmed; *Delete* is only enabled while
 unconfirmed; *Record Payment* needs a confirmed, unpaid sale; *Reset* appears when the sale is
 confirmed or paid. Changing the location defaults the customer to that location's `ContactId`.
@@ -103,13 +107,14 @@ payment details (bank account name, number and sort code from `dbo.Setting`). It
 |---|---|
 | `/stock-sale-list` | `StockSaleList.razor` — all sales, newest first, with confirmed/paid status. Navigation label: **Sales**. |
 | `/stock-sale/{id}` | `StockSale.razor` + `StockSaleDetailEditModal`, `StockSaleConfirmSaleModal`, `StockSaleRecordPaymentModal` |
+| `/event-sale` | `EventSale.razor` — quick, phone-first selling at an event; see [EventSales](EventSales.md) |
 
 | Layer | Files |
 |---|---|
-| Client | `IStockSaleDataService` / `StockSaleDataService` (`GenericDataService` + `ConfirmStockSale`, `ConfirmStockSalePayment`, `ResetStockSale`); `IStockSaleDetailDataService` / `StockSaleDetailDataService` |
-| API | `StockSaleController` — `GET`, `GET {id}`, `POST`, `PUT`, `DELETE {id}`, `POST ConfirmStockSale`, `POST ConfirmStockSalePayment`, `POST ResetStockSale`; `StockSaleDetailController`; `PdfController.GetStockSalePdf` |
+| Client | `IStockSaleDataService` / `StockSaleDataService` (`GenericDataService` + `ConfirmStockSale`, `ConfirmStockSalePayment`, `ResetStockSale`, `CreateEventSaleAsync`); `IStockSaleDetailDataService` / `StockSaleDetailDataService` |
+| API | `StockSaleController` — `GET`, `GET {id}`, `POST`, `PUT`, `DELETE {id}`, `POST ConfirmStockSale`, `POST ConfirmStockSalePayment`, `POST ResetStockSale`, `POST CreateEventSale`; `StockSaleDetailController`; `PdfController.GetStockSalePdf` |
 | Services / repositories | `StockSaleService`, `StockSaleDetailService`, `StockSaleRepository`, `StockSaleDetailRepository` |
-| Procedures | `dbo.StockSale_Create`, `_Update`, `_Delete`, `_LoadAll`, `_LoadById`, `_ConfirmSale`, `_ConfirmPayment`, `_ResetSale`; `dbo.StockSaleDetail_Create`, `_Update`, `_Delete`; `finance.InventoryBatch_ReduceQuantity`, `_SaleCost`; `finance.Transaction_Create`, `_CreateExpenseIncome` |
+| Procedures | `dbo.StockSale_Create`, `_Update`, `_Delete`, `_LoadAll`, `_LoadById`, `_ConfirmSale`, `_ConfirmPayment`, `_ResetSale`, `_CreateEventSale`; `dbo.StockSaleDetail_Create`, `_Update`, `_Delete`; `finance.InventoryBatch_ReduceQuantity`, `_SaleCost`; `finance.Transaction_Create`, `_CreateExpenseIncome` |
 | Models | `StockSaleEditModel`, `StockSaleResponseModel`, `StockSaleDetailEditModel`, `StockSaleDetailResponseModel`, `StockSaleConfirmationModel`, `StockSaleConfirmPaymentModel` (in `StockSaleConfirmPayment.cs`), `StockSaleDto`, `StockSaleDetailDto` |
 
 ---

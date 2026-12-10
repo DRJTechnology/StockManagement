@@ -1,4 +1,5 @@
-﻿
+﻿-- Release-Stage: Post
+
 -- Cursor to iterate over Activity records
 DECLARE activity_cursor CURSOR FOR
 SELECT Id, ActivityDate, ActionId, LocationId, ProductId, ProductTypeId, Quantity, AmendDate

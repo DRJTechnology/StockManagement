@@ -1,0 +1,327 @@
+@page "/event-sale"
+@layout MainLayoutClient
+@using StockManagement.Client.Shared
+@using StockManagement.Client.Services
+@rendermode InteractiveWebAssembly
+@inherits EventSaleBase
+<PageTitle>Event Sales</PageTitle>
+
+<div class="event-sale">
+    <h3 class="mb-2">Event Sales</h3>
+
+    @if (IsLoading)
+    {
+        <p>Loading...</p>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(SuccessMessage))
+        {
+            <div class="alert alert-success alert-dismissible py-2" role="status">
+                @SuccessMessage
+                <button type="button" class="btn-close" aria-label="Close" @onclick="ClearMessages"></button>
+            </div>
+        }
+
+        @* ---------- Event (date + customer) ---------- *@
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center py-2" role="button" @onclick="ToggleEventSettings">
+                <span>
+                    <strong>Event:</strong>
+                    @if (EventReady)
+                    {
+                        <span>@EventContactName &middot; @EventDate.ToString("dd MMM yyyy")</span>
+                        @if (EventDate.Date != Today)
+                        {
+                            <span class="badge bg-warning text-dark ms-1">not today</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="text-danger">not set</span>
+                    }
+                </span>
+                <span class="bi @(ShowEventSettings ? "bi-chevron-up" : "bi-chevron-down")" aria-hidden="true"></span>
+            </div>
+            @if (ShowEventSettings)
+            {
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="eventDate">Sale date</label>
+                        <input id="eventDate" type="date" class="form-control form-control-lg"
+                               value="@EventDate.ToString("yyyy-MM-dd")" @onchange="OnEventDateChanged" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="eventCustomer">Event (customer)</label>
+                        <select id="eventCustomer" class="form-select form-select-lg" value="@EventContactId" @onchange="OnEventContactChanged">
+                            <option value="0">-- Select event --</option>
+                            @foreach (var customer in Customers)
+                            {
+                                <option value="@customer.Id">@customer.Name</option>
+                            }
+                        </select>
+                    </div>
+                    @if (ShowNewCustomer)
+                    {
+                        <div class="input-group input-group-lg mb-2">
+                            <input type="text" class="form-control" placeholder="e.g. Christmas Fair 2026" maxlength="100"
+                                   @bind="NewCustomerName" @bind:event="oninput" />
+                            <button class="btn btn-success" disabled="@string.IsNullOrWhiteSpace(NewCustomerName)" @onclick="AddNewCustomer">Add</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button class="btn btn-link px-0 mb-2" @onclick="() => ShowNewCustomer = true">+ New event / customer</button>
+                    }
+                    <button class="btn btn-primary btn-lg w-100" disabled="@(!EventReady)" @onclick="StartSelling">Start selling</button>
+                </div>
+            }
+        </div>
+
+        @if (EventReady && !ShowEventSettings)
+        {
+            @if (ShowSummary)
+            {
+                @* ---------- Customer-facing summary ---------- *@
+                <div class="card mb-3 summary-card">
+                    <div class="card-body">
+                        <h4 class="text-center mb-3">Your purchase</h4>
+                        @foreach (var line in UngroupedLines)
+                        {
+                            <div class="d-flex justify-content-between summary-line">
+                                <span>@line.Quantity x @line.ProductName <small class="text-muted">(@line.ProductTypeName)</small></span>
+                                <span>@line.LineTotal.ToString("C")</span>
+                            </div>
+                        }
+                        @foreach (var group in Groups)
+                        {
+                            <div class="border-top pt-1 mt-1">
+                                @foreach (var line in GroupLines(group.Id))
+                                {
+                                    <div class="summary-line">@line.Quantity x @line.ProductName <small class="text-muted">(@line.ProductTypeName)</small></div>
+                                }
+                                <div class="d-flex justify-content-between summary-line">
+                                    <span class="fst-italic">Together</span>
+                                    <span>@group.Total.ToString("C")</span>
+                                </div>
+                            </div>
+                        }
+                        <div class="d-flex justify-content-between border-top mt-3 pt-2 summary-total">
+                            <span>@BasketItemCount item@(BasketItemCount == 1 ? "" : "s")</span>
+                            <span>@BasketTotal.ToString("C")</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-grid gap-2 mb-5">
+                    <button class="btn btn-success btn-lg" disabled="@IsSaving" @onclick="CompleteSale">
+                        @(IsSaving ? "Saving..." : $"Paid {BasketTotal:C} - complete sale")
+                    </button>
+                    <button class="btn btn-outline-secondary btn-lg" disabled="@IsSaving" @onclick="CloseSummary">Back to basket</button>
+                </div>
+            }
+            else
+            {
+                @* ---------- Add items ---------- *@
+                <div class="mb-2">
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var productType in Lookups.ProductTypeList.OrderBy(pt => pt.ProductTypeName))
+                        {
+                            <button class="btn @(SelectedProductTypeId == productType.Id ? "btn-primary" : "btn-outline-primary") type-button"
+                                    @onclick="() => SelectProductType(productType.Id)">
+                                @productType.ProductTypeName
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                @if (SelectedProductTypeId > 0)
+                {
+                    <div class="card mb-3">
+                        <div class="card-body p-2">
+                            <input type="search" class="form-control form-control-lg mb-2" placeholder="Search products"
+                                   @bind="SearchText" @bind:event="oninput" />
+                            @if (IsLoadingStock)
+                            {
+                                <p class="m-2">Loading stock...</p>
+                            }
+                            else if (!VisibleProducts.Any())
+                            {
+                                <p class="m-2 text-muted">No stock of this type in the Stock Room.</p>
+                            }
+                            else
+                            {
+                                <div class="list-group product-list">
+                                    @foreach (var item in VisibleProducts)
+                                    {
+                                        var remaining = Remaining(item.ProductId, item.ProductTypeId);
+                                        var inBasket = InBasket(item.ProductId, item.ProductTypeId);
+                                        <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3"
+                                                disabled="@(remaining <= 0)" @onclick="() => AddProduct(item)">
+                                            <span>
+                                                @item.ProductName
+                                                @if (inBasket > 0)
+                                                {
+                                                    <span class="badge bg-primary ms-1">@inBasket in basket</span>
+                                                }
+                                            </span>
+                                            <span class="badge @(remaining <= 0 ? "bg-secondary" : "bg-light text-dark")">@remaining left</span>
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @* ---------- Basket ---------- *@
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2">
+                        <strong>Basket</strong>
+                        @if (Basket.Count > 0)
+                        {
+                            <span>
+                                <button class="btn btn-sm @(CombineMode ? "btn-secondary" : "btn-outline-secondary")" @onclick="ToggleCombineMode"
+                                        disabled="@(UngroupedLines.Count() < 2 && !CombineMode)">
+                                    @(CombineMode ? "Cancel" : "Combined price")
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger ms-1" @onclick="ClearBasket">Clear</button>
+                            </span>
+                        }
+                    </div>
+                    <div class="card-body p-2">
+                        @if (Basket.Count == 0)
+                        {
+                            <p class="text-muted m-2">Choose a product type above, then tap products to add them.</p>
+                        }
+                        else
+                        {
+                            @if (CombineMode)
+                            {
+                                <div class="form-check mb-2 ms-1">
+                                    <input class="form-check-input" type="checkbox" id="selectAll" checked="@AllUngroupedSelected" @onchange="ToggleSelectAll" />
+                                    <label class="form-check-label" for="selectAll">Select all</label>
+                                </div>
+                            }
+
+                            @foreach (var line in UngroupedLines.ToList())
+                            {
+                                <div class="basket-line border-bottom py-2">
+                                    <div class="d-flex align-items-start">
+                                        @if (CombineMode)
+                                        {
+                                            <input class="form-check-input me-2 mt-1 combine-check" type="checkbox"
+                                                   checked="@SelectedKeys.Contains(line.Key)" @onchange="() => ToggleSelected(line)" />
+                                        }
+                                        <div class="flex-grow-1">
+                                            <div>@line.ProductName <small class="text-muted">(@line.ProductTypeName)</small></div>
+                                        </div>
+                                        <div class="fw-bold">@line.LineTotal.ToString("C")</div>
+                                    </div>
+                                    @if (!CombineMode)
+                                    {
+                                        <div class="d-flex align-items-center gap-2 mt-1">
+                                            <div class="btn-group" role="group" aria-label="Quantity">
+                                                <button class="btn btn-outline-secondary qty-button" @onclick="() => ChangeQuantity(line, -1)">&minus;</button>
+                                                <span class="btn btn-outline-secondary disabled qty-value">@line.Quantity</span>
+                                                <button class="btn btn-outline-secondary qty-button" @onclick="() => ChangeQuantity(line, 1)"
+                                                        disabled="@(Remaining(line.ProductId, line.ProductTypeId) <= 0)">+</button>
+                                            </div>
+                                            <div class="input-group price-input">
+                                                <span class="input-group-text">£</span>
+                                                <input type="number" inputmode="decimal" step="0.01" min="0" class="form-control"
+                                                       value="@line.UnitPrice.ToString("0.00")" @onchange="e => OnUnitPriceChanged(line, e)" />
+                                                <span class="input-group-text">each</span>
+                                            </div>
+                                            <button class="btn btn-outline-danger" aria-label="Remove" @onclick="() => RemoveLine(line)">
+                                                &times;
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            @foreach (var group in Groups.ToList())
+                            {
+                                <div class="combined-group border rounded p-2 my-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="badge bg-info text-dark">Combined @group.Total.ToString("C")</span>
+                                        <button class="btn btn-sm btn-link" @onclick="() => UndoGroup(group.Id)">Undo combined price</button>
+                                    </div>
+                                    @foreach (var line in GroupLines(group.Id).ToList())
+                                    {
+                                        <div class="d-flex justify-content-between align-items-center py-1">
+                                            <span>@line.Quantity x @line.ProductName <small class="text-muted">(@line.ProductTypeName)</small></span>
+                                            <span class="d-flex align-items-center gap-2">
+                                                <small class="text-muted">@line.LineTotal.ToString("C")</small>
+                                                <button class="btn btn-sm btn-outline-danger" aria-label="Remove" @onclick="() => RemoveLine(line)">&times;</button>
+                                            </span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+
+                @* ---------- Event sales so far ---------- *@
+                <div class="card mb-5">
+                    <div class="card-header d-flex justify-content-between align-items-center py-2" role="button" @onclick="ToggleEventSales">
+                        <span><strong>Sales at this event:</strong> @EventSales.Count &middot; @EventSalesTotal.ToString("C")</span>
+                        <span class="bi @(ShowEventSales ? "bi-chevron-up" : "bi-chevron-down")" aria-hidden="true"></span>
+                    </div>
+                    @if (ShowEventSales)
+                    {
+                        <div class="list-group list-group-flush">
+                            @if (EventSales.Count == 0)
+                            {
+                                <div class="list-group-item text-muted">No sales yet.</div>
+                            }
+                            @foreach (var sale in EventSales)
+                            {
+                                <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between" @onclick="() => OpenSale(sale.Id)">
+                                    <span>Sale #@sale.Id @if (!sale.PaymentReceived) { <span class="badge bg-danger ms-1">not paid</span> }</span>
+                                    <span>@sale.TotalPrice.ToString("C")</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                    <div class="card-footer py-2">
+                        <a class="btn btn-outline-primary w-100" href="@SalesReportLink">
+                            <span class="bi bi-graph-up" aria-hidden="true"></span> Sales &amp; profit for this event
+                        </a>
+                    </div>
+                </div>
+
+                @* ---------- Sticky bottom bar ---------- *@
+                <div class="bottom-bar">
+                    @if (CombineMode)
+                    {
+                        <div class="mb-2">
+                            @SelectedItemCount item@(SelectedItemCount == 1 ? "" : "s") selected &mdash; normal price @SelectedNormalPrice.ToString("C")
+                        </div>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text">£</span>
+                            <input type="number" inputmode="decimal" step="0.01" min="0" class="form-control" placeholder="Combined price"
+                                   @bind="CombinedPriceInput" @bind:event="oninput" />
+                            <button class="btn btn-primary" disabled="@(SelectedLines.Count < 2 || CombinedPriceInput is null)" @onclick="ApplyCombinedPrice">Apply</button>
+                        </div>
+                        @if (SelectedLines.Count < 2)
+                        {
+                            <small class="text-muted">Tick at least two lines.</small>
+                        }
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="bottom-total">
+                                <div class="small text-muted">@BasketItemCount item@(BasketItemCount == 1 ? "" : "s")</div>
+                                <div class="fw-bold">@BasketTotal.ToString("C")</div>
+                            </div>
+                            <button class="btn btn-success btn-lg" disabled="@(Basket.Count == 0)" @onclick="OpenSummary">Checkout</button>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    }
+</div>

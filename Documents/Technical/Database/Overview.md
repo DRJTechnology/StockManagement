@@ -140,9 +140,9 @@ identity-generated, and must exist with exactly these ids.
 | Table | Id → meaning | Referenced by |
 |---|---|---|
 | `dbo.Action` | 1 Add new stock to · 2 Move from stock room to · 3 Return to stock room from · 4 Delete stock · 5 Sale from · 6 Promotional use · 7 Damaged stock · 8 Personal use | `ActionEnum` (1–7 only; **8 is missing from the enum**), `Activity_Create`, `*Detail_Create`, `vw_InventoryBatchMovement` |
-| `dbo.ContactType` | 1 Supplier · 2 Customer · 3 Customer and supplier | `ContactTypeEnum`, `Contact_LoadByType` |
+| `dbo.ContactType` | 1 Supplier · 2 Customer · 3 Customer and supplier | `ContactTypeEnum`, `Contact_LoadByType`; Event Sales creates events as 3 |
 | `dbo.Setting` | 1 BusinessName · 2 BusinessWebsite · 3 BankAccountName · 4 BankAccountNumber · 5 BankAccountSortCode · 6 OwnerName | `SettingEnum`, `GlobalSettingsService`, PDFs |
-| `finance.AccountType` | 1 Asset · 2 Liability · 3 Revenue · 4 Expense · 5 Equity · 6 Long-term Liability | Every `Report_*` proc; `Expenses` / `Income` pages |
+| `finance.AccountType` | 1 Asset · 2 Liability · 3 Revenue · 4 Expense · 5 Equity · 6 Long-term Liability | Every `Report_*` proc (incl. `Report_ContactExpenses`: type 4); `Expenses` / `Income` pages |
 | `finance.TransactionType` | 1 Journal · 2 Expense · 3 Income · 4 Sale | `TransactionTypeEnum` (`Sales = 4`), posting procs, references |
 | `finance.InventoryBatchStatus` | 1 Pending · 2 Active · 3 Depleted | `InventoryBatchStatusEnum` (adds 0 = All for filtering), batch procs |
 
@@ -150,16 +150,16 @@ identity-generated, and must exist with exactly these ids.
 
 | Row | Meaning | Referenced by |
 |---|---|---|
-| `dbo.Location.Id = 1` | **The stock room** — where purchased stock arrives and from which deliveries go out | `StockOrderDetail_Create`, `StockOrder_CreateStockOrderPayments`, `Activity_Create`, `DeliveryNote_Update`, `vw_InventoryBatchMovement`, `Report_Stock` |
+| `dbo.Location.Id = 1` | **The stock room** — where purchased stock arrives and from which deliveries go out | `StockOrderDetail_Create`, `StockOrder_CreateStockOrderPayments`, `Activity_Create`, `DeliveryNote_Update`, `StockSale_CreateEventSale`, `vw_InventoryBatchMovement`, `Report_Stock`; `LocationIds.StockRoom` (client) |
 | `dbo.ProductType.Id = 2` | Cards — shown with zero quantity in the stock room on the Stock Report | `Report_Stock` |
 | `finance.Account.Id = 3` | Owner's Capital/Investment (Equity) | `Transaction_CreateExpenseIncome` (contra for expenses), `TransactionDetail_LoadFiltered` (`@AccountId = -1`), owner's account report |
 | `finance.Account.Id = 4` | Owner's Drawings (Equity) | `Transaction_CreateExpenseIncome` (contra for income), `Activity_Create` (personal use), stock reconciliation |
-| `finance.Account.Id = 6` | Inventory (Asset) | Stock purchases, COGS, write-offs, cash-basis exclusion test, stock reconciliation |
+| `finance.Account.Id = 6` | Inventory (Asset) | Stock purchases, COGS, write-offs, cash-basis exclusion test, `Report_ContactExpenses` exclusion, stock reconciliation |
 | `finance.Account.Id = 7` | Inventory Rounding Differences (Expense) | Seeded; for FIFO rounding |
 | `finance.Account.Id = 8` | Advertising & Promotion (Expense) | `Activity_Create` (promotional use) |
-| `finance.Account.Id = 9` | Cost of Goods Sold (Expense) | `StockSale_ConfirmSale`, P&L Cost of Sales section |
+| `finance.Account.Id = 9` | Cost of Goods Sold (Expense) | `StockSale_ConfirmSale`, `StockSale_CreateEventSale`, P&L Cost of Sales section |
 | `finance.Account.Id = 10` | Inventory Shrinkage (Expense) | `Activity_Create` (delete / damaged) |
-| `finance.Account.Id = 110` | Sales – Art (Revenue) | `StockSale_ConfirmPayment` — **every sale payment is credited here** |
+| `finance.Account.Id = 110` | Sales – Art (Revenue) | `StockSale_ConfirmPayment`, `StockSale_CreateEventSale` — **every sale payment is credited here** |
 
 The seed for the finance lookups and the initial chart of accounts is
 `Scripts/V2.0.0/1. PopulateFinanceTables.sql` (accounts 1–10 and 110–116, using
@@ -171,11 +171,36 @@ empty database needs them inserted by hand before the application works.
 
 ## 4. Deployment and release scripts
 
-1. Build the `.sqlproj` → DACPAC.
-2. Run any **pre-release** scripts for the version, against production, after a backup.
-3. Publish the DACPAC (schema compare).
-4. Run any **post-release** data scripts.
-5. Deploy the application image (see [Architecture.md](../Architecture.md#10-build-run-and-deploy)).
+[`PowerShell/Test-DatabaseUpdates.ps1`](../../../PowerShell/Test-DatabaseUpdates.ps1) does this
+for Test or Production, and [`Release-StockManagement.ps1`](../../../PowerShell/Release-StockManagement.ps1)
+runs it before every release (see [Release.md](../Release.md)):
+
+1. Build the `.sqlproj` → DACPAC (MSBuild from Visual Studio; it is an old-style SSDT project).
+2. Report: schema drift (`sqlpackage /Action:DeployReport` against the target) and release
+   scripts not yet recorded in [`dbo.ReleaseScriptLog`](DboSchema.md#dboreleasescriptlog).
+3. If anything is pending and you agree: back up the database (`COPY_ONLY`, to `BackupPath`
+   inside the SQL Server container) → run **Pre** scripts → publish the DACPAC
+   (`BlockOnPossibleDataLoss=true`) → run **Post** scripts → re-check.
+4. Deploy the application image.
+
+Every applied script is recorded with its SHA-256; a logged script whose file later changes is
+reported but **never re-run**. A database without `dbo.ReleaseScriptLog` is refused until it is
+baselined once with `-Baseline -BaselineVersion <x.y.z>`, which records every script up to that
+version as applied without running it.
+
+### Release-script headers
+
+Every script in `Scripts/V<x.y.z>/` must say when it runs, in a comment within its first 40 lines:
+
+```sql
+-- Release-Stage: Pre        -- before the DACPAC: renames, data the new schema needs migrated first
+-- Release-Stage: Post       -- after the DACPAC: seeding and data fixes that need the new schema
+-- Release-Mode: Manual      -- optional: run by hand (e.g. it has a dry-run switch); the tool
+--                              pauses for you, then records it when you confirm
+```
+
+A script without a stage makes the tool ask (Pre / Post / mark as applied / abort). Scripts run in
+version-folder order, then file-name order, so keep the numeric prefixes (`1. …`, `2. …`).
 
 | Folder | Script | What it did |
 |---|---|---|
@@ -192,8 +217,11 @@ empty database needs them inserted by hand before the application works.
 `Scripts/Report-sql.sql` is an ad-hoc query file, not a release script.
 
 When a change needs data fixed rather than just schema changed, add a new `Scripts/V<version>/`
-folder with numbered scripts, a header comment saying when to run it (before/after the DACPAC)
-and why, and list it in the table above.
+folder with numbered scripts, a `-- Release-Stage:` header (and `-- Release-Mode: Manual` if it
+must not run unattended), a comment saying why, and list it in the table above. Scripts must be
+safe to run against a database where the version's DACPAC has (Post) or has not (Pre) been
+published, and should not contain `USE` or `sqlcmd` `:` commands — the tool runs them over a plain
+connection, splitting on `GO`.
 
 ---
 

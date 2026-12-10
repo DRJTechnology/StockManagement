@@ -40,6 +40,21 @@ namespace StockManagement.ApiControllers
             }
         }
 
+        [HttpGet("contactexpenses")]
+        public async Task<IActionResult> GetContactExpenses(int contactId, DateTime fromDate, DateTime toDate)
+        {
+            try
+            {
+                var reportItems = await reportService.GetContactExpensesAsync(contactId, fromDate, toDate);
+                return this.Ok(reportItems);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, $"{nameof(ReportController)}: GetContactExpenses");
+                return this.BadRequest();
+            }
+        }
+
         [HttpGet("stock")]
         public async Task<IActionResult> GetStockReport(int locationId, int productTypeId, int productId)
         {

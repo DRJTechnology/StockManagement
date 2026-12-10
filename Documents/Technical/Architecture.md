@@ -327,9 +327,12 @@ There is **no test project**.
 - **Database**: published from the `.sqlproj` as a DACPAC (schema compare / publish). One-off data
   scripts under `StockManagement.Database/Scripts/Vx.y.z/` are run by hand around a release — see
   [Database/Overview.md](Database/Overview.md#4-deployment-and-release-scripts).
-- **Release**: [`PowerShell/DeployStockManagement.ps1`](../../PowerShell/DeployStockManagement.ps1)
-  builds the image, `docker save`s it to a tar, `scp`s it to the home server, and runs
-  `docker load` + `docker compose up -d` over SSH, logging to `deploy-logs/`. There is no CI.
+- **Release**: [`PowerShell/Release-StockManagement.ps1`](../../PowerShell/Release-StockManagement.ps1)
+  `-Environment Test|Production` checks/applies database updates, builds the image locally and
+  pushes it to GitHub Packages (`ghcr.io/drjtechnology/stockmanagement:<Version>`; Production
+  re-tags the image already released to Test rather than rebuilding), then sets `APP_VERSION` in
+  the server's `.env` and runs `docker compose pull` + `up -d` over SSH, logging to `deploy-logs/`.
+  There is no CI. See [Release.md](Release.md).
 - **Every release bumps `"Version"`** in `StockManagement/StockManagement/appsettings.json`; it is
   the only indicator of which build is running.
 
@@ -359,6 +362,7 @@ There is **no test project**.
 
 | Document | Covers |
 |---|---|
+| [Release.md](Release.md) | Releasing to Test and Production: database checks, GitHub Packages image, server setup |
 | [Database/Overview.md](Database/Overview.md) | Database project, schemas, conventions, hard-coded ids, deployment and release scripts |
 | [Database/DboSchema.md](Database/DboSchema.md) | `dbo`: stock, documents, settings, logging — tables and procedures |
 | [Database/FinanceSchema.md](Database/FinanceSchema.md) | `finance`: ledger, inventory batches, view, table types, reports — tables and procedures |
@@ -370,7 +374,8 @@ There is **no test project**.
 | [Features/StockOrders.md](Features/StockOrders.md) | Buying stock: order → payment → receipt |
 | [Features/DeliveryNotes.md](Features/DeliveryNotes.md) | Moving stock to a venue, delivery note PDF |
 | [Features/StockSales.md](Features/StockSales.md) | Selling stock: sale → confirm → payment → reset, invoice PDF |
-| [Features/StockAndSalesReports.md](Features/StockAndSalesReports.md) | Stock Report, Sales Report, Sales Insights |
+| [Features/EventSales.md](Features/EventSales.md) | Phone-first selling at an event from the Stock Room; combined prices |
+| [Features/StockAndSalesReports.md](Features/StockAndSalesReports.md) | Stock Report, Sales Report (sales, profit, event expenses), Sales Insights |
 | [Features/FinanceLedger.md](Features/FinanceLedger.md) | Chart of accounts, double entry, expenses/income, transactions, owner's spreadsheet |
 | [Features/FinanceReports.md](Features/FinanceReports.md) | Year-end reports, report pages, PDF documents, year-end pack |
 | [Features/StockValuation.md](Features/StockValuation.md) | Point-in-time stock valuation and stock reconciliation |

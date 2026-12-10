@@ -1,0 +1,32 @@
+{
+  "Image": "ghcr.io/drjtechnology/stockmanagement",
+  "SqlPackagePath": "",
+  "Environments": {
+    "Test": {
+      "Host": "192.168.1.91",
+      "SshUser": "daveb",
+      "DeployPath": "/opt/stockmanagement",
+      "AppServiceName": "stockmanagement",
+      "AppUrl": "http://192.168.1.91:8001/",
+      "SqlServer": "192.168.1.91,1433",
+      "SqlDatabase": "StockManagement",
+      "SqlUser": "sa",
+      "BackupPath": "/var/backups",
+      "RequireVpn": false,
+      "ExpectedBranch": "development"
+    },
+    "Production": {
+      "Host": "10.8.0.1",
+      "SshUser": "daveb",
+      "DeployPath": "/srv/docker/web/stockcontrol",
+      "AppServiceName": "stockmanagement",
+      "AppUrl": "https://stock.joeibbrown.art/",
+      "SqlServer": "hetzner01,1433",
+      "SqlDatabase": "StockManagement",
+      "SqlUser": "sa",
+      "BackupPath": "/var/backups",
+      "RequireVpn": true,
+      "ExpectedBranch": "master"
+    }
+  }
+}
