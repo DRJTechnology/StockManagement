@@ -9,9 +9,14 @@ ordinary [stock sale](StockSales.md) from the Stock Room, already confirmed and 
 
 ## 1. Concepts
 
-- **The event is a customer.** The event is recorded as the sale's `ContactId` — a Customer
-  contact such as "Christmas Fair 2026". The page can create one inline
-  (`ContactTypeId = 2`, via `POST api/Contact`).
+- **The event is a customer.** The event is recorded as the sale's `ContactId` — a customer
+  contact such as "Christmas Fair 2026". The page can create one inline via `POST api/Contact`,
+  as **Customer and supplier** (`ContactTypeId = 3`) so the event's costs (e.g. a pitch fee) can
+  be entered against it on the Expenses page, which lists supplier contacts only. Events created
+  earlier as plain Customers can be switched to type 3 on the Contacts page.
+- **Each event should be its own customer** (e.g. include the year in the name). The report link
+  covers all dates for the customer, so reusing one customer for every year's fair would merge
+  them.
 - **Stock always comes from the Stock Room** (`dbo.Location.Id = 1`). The stock taken to the
   event is not moved to a venue first; it is sold straight out of the Stock Room.
 - **One stock sale per customer.** Completing a basket creates one `dbo.StockSale` with one
@@ -43,6 +48,10 @@ Laid out for a phone (max width 640px, large tap targets, sticky bottom bar).
    price only, never cost). *Paid £x – complete sale* saves it.
 6. **Sales at this event**: count and running total of the sales for the same date and customer
    (filtered client-side from `GET api/StockSale`). Tapping one opens `/stock-sale/{id}`.
+   **Sales & profit for this event** opens the
+   [Sales Report](StockAndSalesReports.md#2-sales-report--sales-report) at
+   `/sales-report?type=2&customerId={event}` — all dates for that customer, showing sales, stock
+   cost, gross profit, the event's expenses and net profit, and the individual sales.
 
 ### Remembered on the phone
 

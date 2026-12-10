@@ -140,9 +140,9 @@ identity-generated, and must exist with exactly these ids.
 | Table | Id → meaning | Referenced by |
 |---|---|---|
 | `dbo.Action` | 1 Add new stock to · 2 Move from stock room to · 3 Return to stock room from · 4 Delete stock · 5 Sale from · 6 Promotional use · 7 Damaged stock · 8 Personal use | `ActionEnum` (1–7 only; **8 is missing from the enum**), `Activity_Create`, `*Detail_Create`, `vw_InventoryBatchMovement` |
-| `dbo.ContactType` | 1 Supplier · 2 Customer · 3 Customer and supplier | `ContactTypeEnum`, `Contact_LoadByType` |
+| `dbo.ContactType` | 1 Supplier · 2 Customer · 3 Customer and supplier | `ContactTypeEnum`, `Contact_LoadByType`; Event Sales creates events as 3 |
 | `dbo.Setting` | 1 BusinessName · 2 BusinessWebsite · 3 BankAccountName · 4 BankAccountNumber · 5 BankAccountSortCode · 6 OwnerName | `SettingEnum`, `GlobalSettingsService`, PDFs |
-| `finance.AccountType` | 1 Asset · 2 Liability · 3 Revenue · 4 Expense · 5 Equity · 6 Long-term Liability | Every `Report_*` proc; `Expenses` / `Income` pages |
+| `finance.AccountType` | 1 Asset · 2 Liability · 3 Revenue · 4 Expense · 5 Equity · 6 Long-term Liability | Every `Report_*` proc (incl. `Report_ContactExpenses`: type 4); `Expenses` / `Income` pages |
 | `finance.TransactionType` | 1 Journal · 2 Expense · 3 Income · 4 Sale | `TransactionTypeEnum` (`Sales = 4`), posting procs, references |
 | `finance.InventoryBatchStatus` | 1 Pending · 2 Active · 3 Depleted | `InventoryBatchStatusEnum` (adds 0 = All for filtering), batch procs |
 
@@ -154,7 +154,7 @@ identity-generated, and must exist with exactly these ids.
 | `dbo.ProductType.Id = 2` | Cards — shown with zero quantity in the stock room on the Stock Report | `Report_Stock` |
 | `finance.Account.Id = 3` | Owner's Capital/Investment (Equity) | `Transaction_CreateExpenseIncome` (contra for expenses), `TransactionDetail_LoadFiltered` (`@AccountId = -1`), owner's account report |
 | `finance.Account.Id = 4` | Owner's Drawings (Equity) | `Transaction_CreateExpenseIncome` (contra for income), `Activity_Create` (personal use), stock reconciliation |
-| `finance.Account.Id = 6` | Inventory (Asset) | Stock purchases, COGS, write-offs, cash-basis exclusion test, stock reconciliation |
+| `finance.Account.Id = 6` | Inventory (Asset) | Stock purchases, COGS, write-offs, cash-basis exclusion test, `Report_ContactExpenses` exclusion, stock reconciliation |
 | `finance.Account.Id = 7` | Inventory Rounding Differences (Expense) | Seeded; for FIFO rounding |
 | `finance.Account.Id = 8` | Advertising & Promotion (Expense) | `Activity_Create` (promotional use) |
 | `finance.Account.Id = 9` | Cost of Goods Sold (Expense) | `StockSale_ConfirmSale`, `StockSale_CreateEventSale`, P&L Cost of Sales section |

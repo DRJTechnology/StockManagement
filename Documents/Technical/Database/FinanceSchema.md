@@ -193,6 +193,7 @@ All read-only. Ledger reports take `@FromDate DATE`, `@ToDate DATE` and use a ha
 | `Report_BalanceSheet` | `@Basis` | Position **at** `@ToDate` (cumulative); `@FromDate` only splits retained earnings b/f from profit for the period |
 | `Report_NominalLedger` | `@AccountId` (0 all) | Every posting by account with opening and running balance |
 | `Report_IncomeExpenditure` | `@SectionId` (0 both, 1 income, 2 expenditure) | Line-by-line, with `IsNonCash` |
+| `Report_ContactExpenses` | `@ContactId`; dates default to all | Expense-account lines (`AccountTypeId` 4) posted against one contact, e.g. an event's pitch fee, **excluding any transaction that credits account 6 Inventory** (COGS, write-offs, promotional use — stock cost is already in the sales figures). `Amount` = `Amount × Direction`, so refunds are negative. Used by the Sales Report for net profit. |
 | `Report_OwnersAccount` | | Capital introduced and drawings, categorised |
 | `Report_YearEndChecks` | | Cut-off exceptions; reads `dbo.StockSale` / `dbo.StockOrder` |
 | `Report_InventoryValue` | `@TotalActiveValue`, `@TotalValue` OUTPUT | Current value from `QuantityRemaining` (active; active + pending) |

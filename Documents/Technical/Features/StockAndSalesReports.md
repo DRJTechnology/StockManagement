@@ -43,15 +43,41 @@ footer.
 
 ## 2. Sales Report — `/sales-report`
 
-Quantity, sales value and cost value per product, for a period, grouped by location or by
-customer.
+Sales and profit for a period, grouped by location or by customer: quantity, sales value, stock
+cost, profit and margin per product, with totals; the individual sales; and, for one customer
+(e.g. an event), the expenses recorded against it and the net profit.
 
-- **Source**: `GET api/Report/sales?salesReportType&locationId&customerId&productTypeId&productId&fromDate&toDate`
-  → `dbo.Report_Sales` → `List<SalesReportItemDto>`.
+- **Sources** — `SalesReport.razor.cs PopulateReport` makes up to three calls in parallel:
+  - `GET api/Report/sales?salesReportType&locationId&customerId&productTypeId&productId&fromDate&toDate`
+    → `dbo.Report_Sales` → `List<SalesReportItemDto>` — the per-product tables and the summary
+    totals.
+  - `GET api/Report/salesinsights?…` → `dbo.Report_SalesInsights` — sale lines grouped by
+    `StockSaleId` in the browser for **Individual sales** (lines with no sale, i.e. pre-module
+    sales, are left out). Sales Insights has no Totals mode, so `-1` is sent as `0`.
+  - Only when grouped by customer with **one customer** selected:
+    `GET api/Report/contactexpenses?contactId&fromDate&toDate` →
+    `finance.Report_ContactExpenses` → `List<ContactExpenseDto>`.
+  Each filter change starts a load; a version counter discards results from all but the latest.
 - `SalesReportType` 1 = **by location**, 2 = **by customer**. In either mode the location /
   customer filter accepts `0` (all, grouped) or `-1` (**Totals** — one group).
 - Dates default to the full range (2000-01-01 to 2099-12-31); set them to run the report for a
   financial year.
+- **Filters from the link**: `type`, `locationId`, `customerId`, `from`, `to` (`yyyy-MM-dd`), read
+  with `[SupplyParameterFromQuery]` and applied to the backing fields before the first load (so
+  the report loads once). `customerId` without `type` implies type 2. The Event Sales page links
+  to `/sales-report?type=2&customerId={event}`.
+
+### Profit
+
+- **Gross profit** = sales value − stock cost (FIFO), per row and in total; **margin** = gross
+  profit ÷ sales value ("–" when there are no sales).
+- **Net profit** (one customer only) = gross profit − expenses posted against that contact in the
+  period (`Report_ContactExpenses`: expense-account lines, excluding stock-consuming postings so
+  stock cost is not counted twice). With several customers, expenses are not shown, so unrelated
+  supplier costs do not muddle the figures.
+- To record an event's costs, enter them on the Expenses page with the event as the contact. The
+  event must be a **Customer and supplier** (type 3) to appear there; Event Sales creates events
+  with that type.
 
 ### How the figures are derived — the `SaleLines` CTE
 
@@ -72,6 +98,10 @@ Consequences:
 - An **unconfirmed** sale already has its action-5 activity, so its quantity appears, but with no
   unit price and no cost until it is confirmed.
 - The customer comes from the COGS ledger line, so it reflects the customer at confirmation time.
+- Sales value is **unit price × quantity per line**, not `StockSale.TotalPrice`. If a sale's total
+  was overridden by hand when confirming, the line prices were not rescaled, so the report will not
+  match that sale's total. Event sales with a combined price store unit prices to 4 dp, so their
+  value can differ from the total by a fraction of a penny.
 
 ---
 
@@ -119,7 +149,7 @@ wraps a `<canvas>` and redraws whenever its `Config` changes, via
 |---|---|---|---|---|
 | Stock | `StockReport.razor` | `api/Report/stock` | `dbo.Report_Stock` | `Dto/Reports/StockReportItemDto` |
 | Stock sheet PDF | (link) | `api/Pdf/stock-report` | `dbo.Report_Stock` | `StockReportItemDto` |
-| Sales | `SalesReport.razor` | `api/Report/sales` | `dbo.Report_Sales` | `Dto/Reports/SalesReportItemDto` |
+| Sales | `SalesReport.razor` | `api/Report/sales`, `api/Report/salesinsights`, `api/Report/contactexpenses` | `dbo.Report_Sales`, `dbo.Report_SalesInsights`, `finance.Report_ContactExpenses` | `Dto/Reports/SalesReportItemDto`, `SalesInsightItemDto`, `ContactExpenseDto` |
 | Sales insights | `SalesInsights.razor` | `api/Report/salesinsights` | `dbo.Report_SalesInsights` | `Dto/Reports/SalesInsightItemDto` |
 
 Report dates are passed to SQL as `DbType.Date` (`ReportRepository.AddDate`) and in query strings

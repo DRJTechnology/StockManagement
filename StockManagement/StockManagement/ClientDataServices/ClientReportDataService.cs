@@ -42,6 +42,11 @@ namespace StockManagement.ClientDataServices
             throw new NotImplementedException();
         }
 
+        public Task<List<ContactExpenseDto>> GetContactExpensesAsync(int contactId, DateTime fromDate, DateTime toDate)
+        {
+            throw new NotImplementedException();
+        }
+
         public Task<List<StockReportItemDto>> GetStockReportAsync(int locationId, int productTypeId, int productId)
         {
             throw new NotImplementedException();
