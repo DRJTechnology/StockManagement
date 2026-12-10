@@ -375,7 +375,7 @@ There is **no test project**.
 | [Features/DeliveryNotes.md](Features/DeliveryNotes.md) | Moving stock to a venue, delivery note PDF |
 | [Features/StockSales.md](Features/StockSales.md) | Selling stock: sale → confirm → payment → reset, invoice PDF |
 | [Features/EventSales.md](Features/EventSales.md) | Phone-first selling at an event from the Stock Room; combined prices |
-| [Features/StockAndSalesReports.md](Features/StockAndSalesReports.md) | Stock Report, Sales Report, Sales Insights |
+| [Features/StockAndSalesReports.md](Features/StockAndSalesReports.md) | Stock Report, Sales Report (sales, profit, event expenses), Sales Insights |
 | [Features/FinanceLedger.md](Features/FinanceLedger.md) | Chart of accounts, double entry, expenses/income, transactions, owner's spreadsheet |
 | [Features/FinanceReports.md](Features/FinanceReports.md) | Year-end reports, report pages, PDF documents, year-end pack |
 | [Features/StockValuation.md](Features/StockValuation.md) | Point-in-time stock valuation and stock reconciliation |

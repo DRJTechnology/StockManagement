@@ -34,7 +34,7 @@ contact.
 |---|---|---|
 | 1 | `Supplier` | Stock order supplier list; expense contact list |
 | 2 | `Customer` | Sale customer list; location contact; income contact list |
-| 3 | `CustomerAndSupplier` | **Both** — `Contact_LoadByType` always includes type 3 |
+| 3 | `CustomerAndSupplier` | **Both** — `Contact_LoadByType` always includes type 3. Events created on the [Event Sales](EventSales.md) page get this type, so their costs (e.g. a pitch fee) can be entered on the Expenses page and show on the Sales Report. |
 
 Contacts are also the only analysis dimension on ledger lines
 (`finance.TransactionDetail.ContactId`), so they appear in the Transactions filter, the

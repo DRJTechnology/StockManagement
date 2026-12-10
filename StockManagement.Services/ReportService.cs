@@ -44,6 +44,11 @@ namespace StockManagement.Services
             return await reportRepository.GetSalesInsightsAsync(locationId, customerId, productTypeId, productId, fromDate, toDate);
         }
 
+        public async Task<List<ContactExpenseDto>> GetContactExpensesAsync(int contactId, DateTime fromDate, DateTime toDate)
+        {
+            return await reportRepository.GetContactExpensesAsync(contactId, fromDate, toDate);
+        }
+
         public async Task<List<StockReportItemDto>> GetStockReportAsync(int locationId, int productTypeId, int productId)
         {
             var reportItems = mapper.Map<List<StockReportItemDto>>(await reportRepository.GetStockReportAsync(locationId, productTypeId, productId));

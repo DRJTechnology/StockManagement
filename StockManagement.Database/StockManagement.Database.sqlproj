@@ -259,6 +259,7 @@
     <Build Include="finance\Stored Procedures\Report_InventoryValue.sql" />
     <Build Include="dbo\Stored Procedures\StockSale_ResetSale.sql" />
     <Build Include="dbo\Stored Procedures\StockSale_CreateEventSale.sql" />
+    <Build Include="finance\Stored Procedures\Report_ContactExpenses.sql" />
     <Build Include="finance\Stored Procedures\InventoryBatch_SaleCost.sql" />
     <Build Include="dbo\Stored Procedures\ErrorLog_Create.sql" />
     <Build Include="finance\Stored Procedures\Report_ProfitAndLoss.sql" />

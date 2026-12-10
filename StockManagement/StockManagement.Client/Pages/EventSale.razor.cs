@@ -139,7 +139,9 @@ public partial class EventSaleBase : ComponentBase
                 EventContactId = await ContactService.CreateAsync(new ContactEditModel
                 {
                     Name = name,
-                    ContactTypeId = (int)ContactTypeEnum.Customer,
+                    // Customer and supplier, so the event's costs (e.g. a pitch fee) can be
+                    // booked against it on the Expenses page and show on the Sales Report.
+                    ContactTypeId = (int)ContactTypeEnum.CustomerAndSupplier,
                     Notes = $"Event created from Event Sales on {EventDate:dd MMM yyyy}",
                 });
                 await LoadCustomers();
@@ -519,6 +521,9 @@ public partial class EventSaleBase : ComponentBase
     protected void ToggleEventSales() => ShowEventSales = !ShowEventSales;
 
     protected void OpenSale(int id) => Navigation.NavigateTo($"/stock-sale/{id}");
+
+    /// <summary>Sales Report by customer for this event, all dates (each event is its own customer).</summary>
+    protected string SalesReportLink => $"/sales-report?type=2&customerId={EventContactId}";
 
     #endregion
 
